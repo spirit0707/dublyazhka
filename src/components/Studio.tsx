@@ -7,6 +7,7 @@ import { Player } from './Player';
 import { VoicePanel } from './VoicePanel';
 import { Takes } from './Takes';
 import { Mixer } from './Mixer';
+import { ICopy, IDownload, IEyeOff, IFilm, IUsers, IWave } from './icons';
 
 function RoomCode() {
   const code = useStore(s => s.code);
@@ -15,7 +16,7 @@ function RoomCode() {
     try { await navigator.clipboard.writeText(text); toast('Ссылка-приглашение скопирована'); }
     catch { toast('Код комнаты: ' + code); }
   };
-  return <button className="code" onClick={copy} title="Скопировать приглашение">Комната <b>{code}</b> <span>копировать</span></button>;
+  return <button className="code" onClick={copy} title="Скопировать ссылку-приглашение"><span className="muted">Комната</span><b className="mono">{code}</b><ICopy size={14} /></button>;
 }
 
 function ModeSwitch() {
@@ -26,7 +27,7 @@ function ModeSwitch() {
     <div className="modes" role="group" aria-label="Режим озвучки">
       {(['live', 'blind'] as const).map(m => (
         <button key={m} data-mode={m} aria-pressed={mode === m} disabled={!isHost || rec} onClick={() => setMode(m)}>
-          {m === 'live' ? 'Вместе' : 'Слепой'}
+          {m === 'live' ? <><IUsers size={15} />Вместе</> : <><IEyeOff size={15} />Слепой</>}
         </button>
       ))}
     </div>
@@ -56,12 +57,12 @@ function Actions() {
   return (
     <div className="actions">
       {isHost && !rec && <button className="btn rec" disabled={exporting || punch} onClick={startTake}>
-        {byLoop ? `● Записать дубль по петле ${fmt(loop.a!)}–${fmt(loop.b!)}` : '● Записать дубль отсюда'}
+        <i className="rec-dot" />{byLoop ? `Записать дубль по петле ${fmt(loop.a!)}–${fmt(loop.b!)}` : 'Записать дубль отсюда'}
       </button>}
-      {isHost && rec && <button className="btn stop" onClick={stopTake}>■ Стоп</button>}
+      {isHost && rec && <button className="btn stop" onClick={stopTake}><i className="stop-sq" />Стоп</button>}
       {!isHost && <span className="muted">Запись и раскрытие запускает режиссёр</span>}
       <span className="spacer" />
-      <label className="btn small ghost">Другое видео<input type="file" accept="video/*,.mkv" hidden onChange={e => loadVideoFile(e.target.files?.[0])} /></label>
+      <label className="btn small outline"><IFilm size={14} />Другое видео<input type="file" accept="video/*,.mkv" hidden onChange={e => { loadVideoFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
     </div>
   );
 }
@@ -77,7 +78,7 @@ function Bars() {
     {files.length > 0 && !hidden && (
       <div className="bar">
         <span>Готовые файлы. Если не скачалось само, нажми на файл:</span>
-        <span className="row">{files.map(f => <a key={f.url} className="btn small" href={f.url} download={f.name}>{f.name} · {MB(f.size)}</a>)}</span>
+        <span className="row">{files.map(f => <a key={f.url} className="btn small secondary" href={f.url} download={f.name}><IDownload size={14} />{f.name} · {MB(f.size)}</a>)}</span>
         <span className="spacer" />
         <button className="btn small ghost" onClick={() => setState({ filesHidden: true })}>Скрыть</button>
       </div>
@@ -88,7 +89,7 @@ function Bars() {
 function MicBar() {
   const error = useStore(s => s.mic.error);
   if (!error) return null;
-  return <div className="bar micbar"><span>{error}</span><span className="spacer" /><button className="btn small rec" onClick={retryMic}>Включить микрофон</button></div>;
+  return <div className="bar micbar"><span>{error}</span><span className="spacer" /><button className="btn small destructive" onClick={retryMic}>Включить микрофон</button></div>;
 }
 
 function useHotkeys() {
@@ -124,11 +125,13 @@ export function Studio() {
   return (
     <div className="studio">
       <header className="top">
+        <span className="logo"><IWave size={16} /></span>
         <div className="brand">Дубляжка</div>
+        <span className="spacer" />
         <RoomCode />
         <ModeSwitch />
       </header>
-      <p className="mode-note">
+      <p className={`mode-note ${mode}`}>
         {mode === 'live'
           ? <><b>Вместе.</b> Все слышат друг друга вживую, а голос каждого пишется отдельно у него в браузере.</>
           : <><b>Слепой режим.</b> Никто никого не слышит. Голоса копятся «под замком» и сводятся, только когда режиссёр нажмёт «Раскрыть».</>}

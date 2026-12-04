@@ -1,3 +1,4 @@
+import { Range } from './ui';
 import { useEffect, useRef, useState } from 'react';
 import { setState, useStore, type Person } from '../store';
 import { applyGains, micLevel, saveAudioPrefs, setLat, setPeerVolume, switchMic, toggleDeafen, toggleMute, togglePeerMute } from '../engine';
@@ -43,7 +44,7 @@ function PersonRow({ p }: { p: Person }) {
           <button className={`icon-btn${muted ? ' off' : ''}`} onClick={() => togglePeerMute(p.name)} aria-label={muted ? `Включить звук ${p.name}` : `Заглушить ${p.name}`} title={muted ? 'Включить у себя' : 'Заглушить у себя'}>
             <ISpeaker off={muted} size={18} />
           </button>
-          <input type="range" min={0} max={2} step={0.05} value={vol} disabled={muted} onChange={e => setPeerVolume(p.name, +e.target.value)} aria-label={`Громкость ${p.name}`} />
+          <Range min={0} max={2} step={0.05} value={vol} disabled={muted} onChange={e => setPeerVolume(p.name, +e.target.value)} aria-label={`Громкость ${p.name}`} />
           <output>{Math.round(vol * 100)}%</output>
         </div>
       )}
@@ -78,16 +79,16 @@ function VoiceSettings() {
         </select>
       </label>
       <label>Голоса друзей <output>{Math.round(friendsVol * 100)}%</output>
-        <input type="range" min={0} max={2} step={0.05} value={friendsVol} onChange={e => set({ friendsVol: +e.target.value })} />
+        <Range min={0} max={2} step={0.05} value={friendsVol} onChange={e => set({ friendsVol: +e.target.value })} />
       </label>
       <label>Озвучка при просмотре дублей <output>{Math.round(dubVol * 100)}%</output>
-        <input type="range" min={0} max={2} step={0.05} value={dubVol} onChange={e => set({ dubVol: +e.target.value })} />
+        <Range min={0} max={2} step={0.05} value={dubVol} onChange={e => set({ dubVol: +e.target.value })} />
       </label>
       <label>Задержка звука в наушниках <output>{lat} мс</output>
-        <input type="range" min={0} max={500} step={5} value={lat} onChange={e => setLat(+e.target.value, 'manual')} />
+        <Range min={0} max={500} step={5} value={lat} onChange={e => setLat(+e.target.value, 'manual')} />
       </label>
       <div className="row" style={{ alignItems: 'center' }}>
-        <button className="btn small" onClick={() => setState({ calibOpen: true })}>Откалибровать</button>
+        <button className="btn small outline" onClick={() => setState({ calibOpen: true })}>Откалибровать</button>
         <span className="muted">{{ auto: 'определено автоматически', calib: 'по калибровке', manual: 'вручную' }[latSrc]}</span>
       </div>
       <small>Задержка действует на новые дубли: на эту величину твой голос сдвигается раньше. Bluetooth-наушники обычно опаздывают на 150–300 мс. Громкость друзей и озвучки — только у тебя.</small>

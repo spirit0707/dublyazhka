@@ -111,9 +111,12 @@ let preview: AudioBufferSourceNode[] = [];
 export function previewSelf(takeId: string) {
   ctx.resume();
   if (preview.length) { preview.forEach(s => { try { s.stop(); } catch { /* */ } }); preview = []; return; }
+  preview = [];
   const tr = getTake(takeId)?.tracks[getState().me.id];
   if (!tr?.audio) return toast('Голос ещё обрабатывается');
   const begin = tr.start + voiceOffset(tr);
   scheduleVoice(ctx, tr, master, ctx.currentTime + 0.05, begin, preview);
-  preview[0]?.addEventListener('ended', () => { preview = []; });
+  const mine = preview;
+  let left = mine.length;
+  mine.forEach(s => s.addEventListener('ended', () => { if (--left <= 0 && preview === mine) preview = []; }));
 }

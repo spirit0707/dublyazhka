@@ -19,6 +19,7 @@ type Msg = { type: string; [k: string]: any };
 
 const NET_ERR = ['server-error', 'socket-error', 'socket-closed', 'network', 'browser-incompatible'];
 const isNetErr = (t: string) => NET_ERR.includes(t) && t !== 'browser-incompatible';
+const hostBusy = () => !!E.rec || !!getState().exporting || !!getState().punch;
 
 /* ---------- отправка ---------- */
 export function broadcast(m: object, except?: string | null) {
@@ -101,7 +102,7 @@ export function startHost(code: string, o: HostOpts, tries = 0, netTries = 0) {
         setTimeout(() => startHost(code, o, tries + 1, netTries), 5000); return;
       }
       if (!o.reclaim && tries < 5) { startHost(newCode(), o, tries + 1, netTries); return; }
-      return lobbyErr('Комната с кодом ' + code + ' сейчас занята. Если ты была в ней режиссёром, подожди минуту и попробуй снова.');
+      return lobbyErr('Комната с кодом ' + code + ' сейчас занята. Если ты был(а) в ней режиссёром, подожди минуту и попробуй снова.');
     }
     if (isNetErr(err.type) && netTries < MAX_NET) {
       retryNote(netTries + 1);
@@ -217,7 +218,10 @@ function clientRejoin() {
   setState({ isHost: false, waiting: true });
   const peer = new Peer(PREFIX + getState().code + '-' + uid() + uid(), peerOptions);
   peer.on('open', id => { E.peer = peer; setState(s => ({ me: { ...s.me, id } })); reconnectLoop(); });
-  peer.on('error', err => { if (err.type !== 'peer-unavailable') console.warn(err); if (E.peer !== peer && NET_ERR.includes(err.type)) setTimeout(clientRejoin, 4000); });
+  peer.on('error', err => {
+    if (err.type !== 'peer-unavailable') console.warn(err);
+    if (E.peer !== peer && NET_ERR.includes(err.type)) { try { peer.destroy(); } catch { /* */ } setTimeout(clientRejoin, 4000); }
+  });
   commonPeer(peer);
 }
 /** Режиссёр не вернулся — забрать роль себе. */
@@ -282,7 +286,7 @@ function hostOnData(conn: DataConnection, m: Msg) {
       for (const k of ['name', 'role', 'hasVideo', 'dur', 'file', 'rec', 'mic', 'micMuted', 'ping', 'relay'] as const) if (k in m) (ok as Record<string, unknown>)[k] = m[k];
       hostUpsert(id, ok); break;
     }
-    case 'ctl': if (m.a === 'sync') break; applyCtl(m as CtlMsg); broadcast({ type: 'ctl', a: m.a, t: m.t, from: id }); break;
+    case 'ctl': if (m.a === 'sync' || hostBusy()) break; applyCtl(m as CtlMsg); broadcast({ type: 'ctl', a: m.a, t: m.t, from: id }); break;
     case 'watch': broadcast(m); doWatch(m.id); break;
     case 'bye': if (E.conns.get(id) === conn) { hostDrop(id); try { conn.close(); } catch { /* */ } } break;
     case 'takes': mergeTakes(m.takes, id); break;

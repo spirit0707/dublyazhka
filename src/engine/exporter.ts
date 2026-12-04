@@ -1,10 +1,10 @@
-import { dur, getTake, video, type Track } from './core';
+import { E, dur, getTake, video, type Track } from './core';
 import { applyGains, ctx, master } from './audio';
 import { audible, publishTakes, tEnd, tStart } from './takes';
 import { scheduleVoice } from './dub';
 import { download } from './files';
 import { wavBlob } from '../lib/wav';
-import { fmt, once, safeName } from '../lib/util';
+import { fmt, once, safeName, sleep } from '../lib/util';
 import { getState, setState, toast } from '../store';
 
 function span(trs: Track[]) {
@@ -38,6 +38,7 @@ export function downloadTrack(takeId: string, pid: string) {
 export async function exportVideo(takeId: string) {
   const tk = getTake(takeId);
   if (!tk) return;
+  if (E.rec || getState().exporting || getState().punch) return;
   if (!video.src || !video.readyState) return toast('Сначала открой видео серии');
   const trs = audible(tk);
   if (!trs.length) return toast('Нет голосов для сведения');
@@ -60,7 +61,10 @@ export async function exportVideo(takeId: string) {
   r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   setState({ exporting: { progress: '' }, activeTake: tk.id });
   applyGains(); publishTakes();
-  video.pause(); video.currentTime = from; await once(video, 'seeked'); draw();
+  video.pause();
+  const seek = once(video, 'seeked');
+  video.currentTime = from;
+  await Promise.race([seek, sleep(2000)]); draw();
   let drawing = true;
   const rvfc = 'requestVideoFrameCallback' in video;
   const tick = () => { if (!drawing) return; draw(); if (rvfc) video.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); };

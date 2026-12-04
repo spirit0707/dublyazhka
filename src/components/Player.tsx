@@ -1,9 +1,10 @@
+import { Range } from './ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, setState } from '../store';
 import { applyGains, cancelPunch, clearLoop, ctl, dubOff, dur, jump, loadVideoFile, markA, markB, registerPlayer, saveAudioPrefs, tStart, toggleFullscreen, toggleLoop, togglePlay, video } from '../engine';
 import { getTake } from '../engine/core';
 import { fmt } from '../lib/util';
-import { IBack, IClose, IFull, IFwd, IKeys, ILoop, IPause, IPlay, IVol } from './icons';
+import { IBack, IClose, IFilm, IFull, IFwd, IKeys, ILoop, IPause, IPlay, IVol } from './icons';
 
 type Flash = { kind: 'play' | 'pause' | 'back' | 'fwd'; id: number } | null;
 
@@ -137,9 +138,10 @@ export function Player() {
 
       {!loaded && (
         <div className="empty">
+          <span className="empty-i"><IFilm size={22} /></span>
           <h2>Выбери файл серии</h2>
           <p>У всех в комнате должен быть один и тот же файл. Лучше всего MP4 или WebM.</p>
-          <label className="btn primary">Открыть видео<input type="file" accept="video/*,.mkv" hidden onChange={e => loadVideoFile(e.target.files?.[0])} /></label>
+          <label className="btn primary">Открыть видео<input type="file" accept="video/*,.mkv" hidden onChange={e => { loadVideoFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
       )}
 
@@ -163,7 +165,7 @@ export function Player() {
         <div className="shade" />
         <div className="controls" onMouseEnter={() => { overUi.current = true; }} onMouseLeave={() => { overUi.current = false; }}>
           <div ref={barRef} className={`progress${scrub != null ? ' drag' : ''}`}
-            onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={onBarUp} onPointerLeave={() => setHover(null)}
+            onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={onBarUp} onPointerCancel={() => setScrub(null)} onPointerLeave={() => setHover(null)}
             role="slider" aria-label="Позиция" aria-valuemin={0} aria-valuemax={Math.round(d)} aria-valuenow={Math.round(shown)} tabIndex={-1}>
             <div className="rail">
               {loopOk && <div className={`loopband${loop.on ? ' on' : ''}`} style={{ left: (loop.a! / (d || 1)) * 100 + '%', width: ((loop.b! - loop.a!) / (d || 1)) * 100 + '%' }} />}
@@ -182,7 +184,7 @@ export function Player() {
             <button className="ctrl" onClick={() => { jump(10); doFlash('fwd'); }} disabled={busy} aria-label="Вперёд 10 секунд (L)" title="Вперёд 10 с (L)"><IFwd /><span className="n">10</span></button>
             <div className="vol-wrap">
               <button className="ctrl" onClick={toggleVolMute} aria-label="Звук серии" title="Звук серии у тебя"><IVol level={volume === 0 ? 0 : volume < 0.5 ? 0.5 : 1} /></button>
-              <input type="range" min={0} max={1} step={0.01} value={volume} onChange={e => setVol(+e.target.value)} aria-label="Громкость серии" />
+              <Range min={0} max={1} step={0.01} value={volume} onChange={e => setVol(+e.target.value)} aria-label="Громкость серии" />
             </div>
             <span className="time">{fmt(shown)} <span>/ {fmt(d)}</span></span>
             <span className="spacer" />

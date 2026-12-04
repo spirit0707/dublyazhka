@@ -13,11 +13,14 @@ export function WaitOverlay() {
   if (!waiting) return null;
   return (
     <div className="overlay">
-      <h2>Связь с режиссёром пропала</h2>
-      <p className="muted">{text}</p>
-      <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="btn primary" onClick={becomeHost}>Стать режиссёром самой</button>
-        <button className="btn ghost" onClick={() => location.reload()}>Выйти в лобби</button>
+      <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="wait-h">
+        <span className="spinner" aria-hidden="true" />
+        <h2 id="wait-h">Связь с режиссёром пропала</h2>
+        <p className="muted">{text}</p>
+        <div className="dialog-f">
+          <button className="btn outline" onClick={() => location.reload()}>Выйти в лобби</button>
+          <button className="btn primary" onClick={becomeHost}>Стать режиссёром</button>
+        </div>
       </div>
     </div>
   );
@@ -43,13 +46,15 @@ export function CalibModal() {
     setRunning(false); setDone(true);
   };
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label="Калибровка задержки">
-      <h2>Калибровка задержки</h2>
-      <p className="muted">{text}</p>
-      <div className="calib-dots">{Array.from({ length: 8 }, (_, i) => <i key={i} className={`${i < 2 ? 'cnt' : ''}${beats.includes(i) ? ' on' : ''}`} />)}</div>
-      <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="btn primary" disabled={running} onClick={go}>{done ? 'Ещё раз' : 'Начать'}</button>
-        <button className="btn ghost" onClick={close}>Закрыть</button>
+    <div className="overlay">
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="calib-h">
+        <h2 id="calib-h">Калибровка задержки</h2>
+        <p className="muted">{text}</p>
+        <div className="calib-dots">{Array.from({ length: 8 }, (_, i) => <i key={i} className={`${i < 2 ? 'cnt' : ''}${beats.includes(i) ? ' on' : ''}`} />)}</div>
+        <div className="dialog-f">
+          <button className="btn outline" onClick={close} disabled={running}>Закрыть</button>
+          <button className="btn primary" disabled={running} onClick={go}>{running ? 'Слушаю…' : done ? 'Ещё раз' : 'Начать'}</button>
+        </div>
       </div>
     </div>
   );

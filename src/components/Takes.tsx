@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { setState, useStore, type TakeView } from '../store';
 import { deleteTake, openProject, previewSelf, punchIn, removeMine, revealTake, saveProject, watchTake } from '../engine';
 import { fmt } from '../lib/util';
+import { IFolder, ISave } from './icons';
 
 /** Кнопка, которая срабатывает со второго нажатия. */
 function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: string; onConfirm: () => void }) {
@@ -29,13 +30,13 @@ function TakeItem({ tk }: { tk: TakeView }) {
     <li className={`take${active ? ' on' : ''}`}>
       <div className="take-h"><b>Дубль {tk.n}</b><span className={`tag ${tk.mode}`}>{tag}</span></div>
       <small>
-        {live && <span style={{ color: 'var(--rec)' }}>● идёт запись · </span>}
+        {live && <span className="live-txt">● идёт запись · </span>}
         с {fmt(tk.t0)} · голосов: {tk.tracks.length}{tk.tracks.length ? ' (' + tk.tracks.map(t => t.name).join(', ') + ')' : ''}
       </small>
       {!live && (
         <div className="take-b">
           {locked && isHost && <button className="btn small blind" onClick={() => revealTake(tk.id)}>Раскрыть</button>}
-          {!locked && <button className="btn small" onClick={() => watchTake(tk.id)}>Смотреть вместе</button>}
+          {!locked && <button className="btn small secondary" onClick={() => watchTake(tk.id)}>Смотреть вместе</button>}
           {!locked && <button className="btn small ghost" onClick={() => setState({ selTake: sel ? null : tk.id })}>{sel ? 'Скрыть микшер' : 'Микшер'}</button>}
           {locked && mine && <button className="btn small ghost" onClick={() => previewSelf(tk.id)}>Свой голос</button>}
           {mine && <button className="btn small ghost" disabled={busy} onClick={() => punchIn(tk.id)}
@@ -52,13 +53,13 @@ export function Takes() {
   const takes = useStore(s => s.takes);
   return (
     <section className="card">
-      <h2>Дубли</h2>
+      <div className="card-h"><h2>Дубли</h2>{takes.length > 0 && <span className="count-badge">{takes.length}</span>}</div>
       {takes.length
         ? <ol className="takes">{[...takes].reverse().map(tk => <TakeItem key={tk.id} tk={tk} />)}</ol>
         : <p className="muted" style={{ margin: 0 }}>Пока ни одного. Режиссёр ставит серию на нужное место и жмёт «Записать дубль»: у всех пойдёт отсчёт 3-2-1.</p>}
       <div className="proj">
-        <button className="btn small ghost" onClick={saveProject}>Сохранить проект файлом</button>
-        <label className="btn small ghost">Открыть проект<input type="file" accept=".dublyazhka" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) openProject(f); }} /></label>
+        <button className="btn small outline" onClick={saveProject}><ISave size={14} />Сохранить файлом</button>
+        <label className="btn small outline"><IFolder size={14} />Открыть проект<input type="file" accept=".dublyazhka" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) openProject(f); }} /></label>
       </div>
       <small className="muted proj-note">Дубли сами сохраняются в браузере и вернутся, если зайти в эту комнату снова.</small>
     </section>

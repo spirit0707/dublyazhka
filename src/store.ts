@@ -134,7 +134,7 @@ export const useStore = create<State>()(() => ({
   origUnder: audioPrefs.origUnder,
   dubVol: audioPrefs.dubVol,
   friendsVol: audioPrefs.friendsVol,
-  peerVol: {},
+  peerVol: audioPrefs.peerVol || {},
   peerMuted: {},
 
   lat: 0,

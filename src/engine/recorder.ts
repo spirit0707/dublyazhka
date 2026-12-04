@@ -22,7 +22,7 @@ export function countdown(n: number, label: string): Promise<boolean> {
     tick();
   });
 }
-function cancelCountdown() { countToken++; setState({ countdown: null }); }
+export function cancelCountdown() { countToken++; setState({ countdown: null }); }
 
 export function pickMime() {
   return ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']

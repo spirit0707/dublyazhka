@@ -73,7 +73,9 @@ export function resetCalls() {
 }
 
 /* ---------- действия голосовой панели ---------- */
+let mutedByDeafen = false;
 export function toggleMute() {
+  mutedByDeafen = false;
   const muted = !getState().mic.muted;
   setMicMuted(muted);
   myStatus({ micMuted: muted });
@@ -82,7 +84,9 @@ export function toggleDeafen() {
   const deafened = !getState().deafened;
   setState({ deafened });
   applyGains();
-  if (deafened && !getState().mic.muted) toggleMute(); // как в Discord: заглушил всех — и сам выключился
+  // как в Discord: заглушил всех — и сам выключился; вернул звук — микрофон тоже вернулся
+  if (deafened && !getState().mic.muted) { toggleMute(); mutedByDeafen = true; }
+  else if (!deafened && mutedByDeafen) { mutedByDeafen = false; if (getState().mic.muted) toggleMute(); }
 }
 export function setPeerVolume(name: string, v: number) {
   setState(s => ({ peerVol: { ...s.peerVol, [name]: v } }));

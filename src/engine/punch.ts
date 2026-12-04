@@ -2,10 +2,10 @@ import { E, getTake, video } from './core';
 import { applyGains, ctx } from './audio';
 import { broadcast, toHost } from './net';
 import { removePatch, storePatch } from './takes';
-import { countdown, pickMime } from './recorder';
+import { cancelCountdown, countdown, pickMime } from './recorder';
 import { stopDub } from './dub';
 import { getState, setState, toast } from '../store';
-import { fmt, once, uid } from '../lib/util';
+import { fmt, once, sleep, uid } from '../lib/util';
 
 /*
  * Перезапись одной реплики: человек переписывает свой голос только в окне петли [A, B].
@@ -28,8 +28,9 @@ export async function punchIn(takeId: string) {
   setState({ punch: { takeId, a, b, phase: 'count' }, activeTake: takeId });
   applyGains(); stopDub();
   video.pause(); video.playbackRate = 1;
+  const seek = once(video, 'seeked');
   video.currentTime = Math.max(0, a - PRE);
-  await once(video, 'seeked');
+  await Promise.race([seek, sleep(1500)]);
   if (!(await countdown(3, `Перезапись ${fmt(a)} – ${fmt(b)}`)) || !getState().punch) { setState({ punch: null }); return; }
 
   const mime = pickMime();
@@ -60,7 +61,10 @@ export async function punchIn(takeId: string) {
   toast('Реплика перезаписана. Включи петлю и «Смотреть вместе», чтобы послушать');
 }
 
-export function cancelPunch() { setState({ punch: null }); }
+export function cancelPunch() {
+  if (getState().punch?.phase === 'count') cancelCountdown();
+  setState({ punch: null }); applyGains();
+}
 
 /** Отменить последнюю перезапись своего голоса в дубле. */
 export function undoPatch(takeId: string) {
