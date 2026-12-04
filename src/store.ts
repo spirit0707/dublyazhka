@@ -1,0 +1,151 @@
+import { create } from 'zustand';
+import { lsGet } from './lib/util';
+
+export type Mode = 'live' | 'blind';
+export type RecStatus = 'idle' | 'rec' | 'sending' | 'sent';
+export type LatSrc = 'auto' | 'calib' | 'manual';
+
+export interface Person {
+  id: string;
+  name: string;
+  role?: string;
+  mic?: boolean;
+  micMuted?: boolean;
+  host?: boolean;
+  hasVideo?: boolean;
+  dur?: number;
+  file?: string;
+  rec?: RecStatus;
+  ping?: number;
+  relay?: boolean;
+}
+
+export interface TrackView {
+  pid: string;
+  name: string;
+  vol: number;
+  mute: boolean;
+  nudge: number;
+  ready: boolean;
+  failed: boolean;
+  start: number;
+  duration: number;
+  mime: string;
+}
+
+export interface TakeView {
+  id: string;
+  n: number;
+  t0: number;
+  mode: Mode;
+  revealed: boolean;
+  shift: number;
+  tracks: TrackView[];
+}
+
+export interface FileLink { name: string; url: string; size: number }
+export interface RecentRoom { code: string; at: number; host: boolean; takes: number; video: string }
+export interface MicDevice { id: string; label: string }
+
+export interface State {
+  screen: 'lobby' | 'studio';
+  lobbyError: string;
+  lobbyBusy: boolean;
+  reclaimCode: string | null;
+  recent: RecentRoom[];
+
+  me: { id: string; name: string; role: string };
+  code: string;
+  isHost: boolean;
+  roster: Person[];
+  mode: Mode;
+  waiting: boolean;
+  waitText: string;
+
+  takes: TakeView[];
+  activeTake: string | null;
+  selTake: string | null;
+  recTakeId: string | null;
+  recPlayedAt: number | null;
+  countdown: { label: string; n: number } | null;
+  exporting: { progress: string } | null;
+
+  video: { loaded: boolean; name: string; duration: number };
+
+  mic: { ok: boolean; error: string; muted: boolean; deviceId: string; devices: MicDevice[] };
+  deafened: boolean;
+  speaking: Record<string, boolean>;
+
+  volume: number;      // звук серии у меня
+  origUnder: number;   // звук серии под озвучкой
+  dubVol: number;      // громкость озвучки у меня
+  friendsVol: number;  // общая громкость живых голосов
+  peerVol: Record<string, number>;
+  peerMuted: Record<string, boolean>;
+
+  lat: number;
+  latSrc: LatSrc;
+  calibOpen: boolean;
+
+  files: FileLink[];
+  filesHidden: boolean;
+  toast: { text: string; id: number } | null;
+}
+
+const audioPrefs = lsGet('dz-audio', { volume: 1, origUnder: 0.2, dubVol: 1, friendsVol: 1, peerVol: {} as Record<string, number> });
+
+export const useStore = create<State>()(() => ({
+  screen: 'lobby',
+  lobbyError: '',
+  lobbyBusy: false,
+  reclaimCode: null,
+  recent: [],
+
+  me: { id: '', name: lsGet('dz-name-v2', ''), role: lsGet('dz-role-v2', '') },
+  code: '',
+  isHost: false,
+  roster: [],
+  mode: 'live',
+  waiting: false,
+  waitText: '',
+
+  takes: [],
+  activeTake: null,
+  selTake: null,
+  recTakeId: null,
+  recPlayedAt: null,
+  countdown: null,
+  exporting: null,
+
+  video: { loaded: false, name: '', duration: 0 },
+
+  mic: { ok: false, error: '', muted: false, deviceId: lsGet('dz-mic', ''), devices: [] },
+  deafened: false,
+  speaking: {},
+
+  volume: audioPrefs.volume,
+  origUnder: audioPrefs.origUnder,
+  dubVol: audioPrefs.dubVol,
+  friendsVol: audioPrefs.friendsVol,
+  peerVol: {},
+  peerMuted: {},
+
+  lat: 0,
+  latSrc: 'auto',
+  calibOpen: false,
+
+  files: [],
+  filesHidden: false,
+  toast: null,
+}));
+
+export const getState = useStore.getState;
+export const setState = useStore.setState;
+
+let toastId = 0;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+export function toast(text: string) {
+  clearTimeout(toastTimer);
+  setState({ toast: { text, id: ++toastId } });
+  toastTimer = setTimeout(() => setState({ toast: null }), 3400);
+}
