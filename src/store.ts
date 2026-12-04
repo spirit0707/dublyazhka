@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { lsGet } from './lib/util';
+import { lsGet, lsSet } from './lib/util';
 
 export type Mode = 'live' | 'blind';
 export type RecStatus = 'idle' | 'rec' | 'sending' | 'sent';
@@ -50,7 +50,10 @@ export interface MicDevice { id: string; label: string }
 export interface Loop { a: number | null; b: number | null; on: boolean }
 export interface Punch { takeId: string; a: number; b: number; phase: 'count' | 'rec' }
 
+export type Theme = 'dark' | 'light';
+
 export interface State {
+  theme: Theme;
   screen: 'lobby' | 'studio';
   lobbyError: string;
   lobbyBusy: boolean;
@@ -100,6 +103,7 @@ export interface State {
 const audioPrefs = lsGet('dz-audio', { volume: 1, origUnder: 0.2, dubVol: 1, friendsVol: 1, peerVol: {} as Record<string, number> });
 
 export const useStore = create<State>()(() => ({
+  theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
   screen: 'lobby',
   lobbyError: '',
   lobbyBusy: false,
@@ -155,4 +159,12 @@ export function toast(text: string) {
   clearTimeout(toastTimer);
   setState({ toast: { text, id: ++toastId } });
   toastTimer = setTimeout(() => setState({ toast: null }), 3400);
+}
+
+/** Переключить тему: запоминается в браузере, первая — как в системе. */
+export function setTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f5f5f6' : '#09090b');
+  lsSet('dz-theme', theme);
+  setState({ theme });
 }

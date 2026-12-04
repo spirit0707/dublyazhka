@@ -56,3 +56,5 @@ export const IFolder = (p: P) => <L {...p}><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2
 export const ISave = (p: P) => <L {...p}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></L>;
 export const IHeadset = (p: P) => <L {...p}><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></L>;
 export const IWave = (p: P) => <L {...p}><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3" /></L>;
+export const ISun = (p: P) => <L {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></L>;
+export const IMoon = (p: P) => <L {...p}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" /></L>;

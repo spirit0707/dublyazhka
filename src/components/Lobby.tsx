@@ -3,6 +3,7 @@ import { setState, useStore } from '../store';
 import { forgetRoom, lobbyGo, refreshRecent } from '../engine';
 import { wakeServer } from '../config';
 import { lsGet, takesWord } from '../lib/util';
+import { ThemeToggle } from './ThemeToggle';
 import { IArrow, IEyeOff, IFilm, IHeadset, IUsers, IWave } from './icons';
 
 const hashCode = location.hash.replace('#', '').toUpperCase();
@@ -85,6 +86,7 @@ export function Lobby() {
         <span className="brand">Дубляжка</span>
         <span className="spacer" />
         <span className="badge outline"><i className="dot" />Без регистрации</span>
+        <ThemeToggle />
       </nav>
       <section className="hero">
         <div className="hero-copy">

@@ -7,6 +7,7 @@ import { Player } from './Player';
 import { VoicePanel } from './VoicePanel';
 import { Takes } from './Takes';
 import { Mixer } from './Mixer';
+import { ThemeToggle } from './ThemeToggle';
 import { ICopy, IDownload, IEyeOff, IFilm, IUsers, IWave } from './icons';
 
 function RoomCode() {
@@ -130,6 +131,7 @@ export function Studio() {
         <span className="spacer" />
         <RoomCode />
         <ModeSwitch />
+        <ThemeToggle />
       </header>
       <p className={`mode-note ${mode}`}>
         {mode === 'live'

@@ -6,6 +6,13 @@
   <title>Дубляжка — озвучка с друзьями</title>
   <meta name="description" content="Озвучивайте сериалы с друзьями: синхронное видео, запись голосов и слепой режим.">
   <meta name="theme-color" content="#09090b">
+  <script>
+    (function () {
+      var t; try { t = JSON.parse(localStorage.getItem('dz-theme')); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
