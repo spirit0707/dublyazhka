@@ -1,6 +1,7 @@
 import type Peer from 'peerjs';
 import type { DataConnection, MediaConnection } from 'peerjs';
 import type { Mode, Person } from '../store';
+import type { Fx } from './fx';
 
 /** Перезаписанный кусок голоса: звучит вместо оригинала в окне [a, b] (время видео). */
 export interface Patch {
@@ -26,6 +27,7 @@ export interface Track {
   vol: number;
   mute: boolean;
   nudge: number;        // мс, общий для комнаты
+  fx: Fx;               // эффект голоса, общий для комнаты
   gain: GainNode;
   tk: string;           // id дубля
   patches: Patch[];
@@ -42,7 +44,7 @@ export interface Take {
 }
 
 /** То, что передаётся по сети и хранится в IndexedDB / файле проекта. */
-export interface PackedTrack { name: string; start: number; mime: string; data: ArrayBuffer; vol?: number; mute?: boolean; nudge?: number; patches?: PackedPatch[] }
+export interface PackedTrack { name: string; start: number; mime: string; data: ArrayBuffer; vol?: number; mute?: boolean; nudge?: number; fx?: string; patches?: PackedPatch[] }
 export interface PackedTake { id: string; n: number; t0: number; mode: Mode; revealed: boolean; shift?: number; tracks?: Record<string, PackedTrack> }
 
 export interface Rec {

@@ -101,7 +101,7 @@ export function saveProject() {
       id: tk.id, n: tk.n, t0: tk.t0, mode: tk.mode, revealed: tk.revealed, shift: tk.shift || 0,
       tracks: Object.entries(tk.tracks).map(([pid, t]) => {
         const len = t.buf.byteLength; bufs.push(t.buf);
-        const r = { pid, name: t.name, start: t.start, mime: t.mime, vol: t.vol, mute: t.mute, nudge: t.nudge, off, len, patches: [] as object[] };
+        const r = { pid, name: t.name, start: t.start, mime: t.mime, vol: t.vol, mute: t.mute, nudge: t.nudge, fx: t.fx, off, len, patches: [] as object[] };
         off += len;
         for (const p of t.patches) {
           bufs.push(p.buf);
@@ -122,7 +122,7 @@ export function saveProject() {
 }
 
 interface HeadPatch { id: string; a: number; b: number; start: number; mime: string; at?: number; off: number; len: number }
-interface HeadTrack { pid: string; name: string; start: number; mime: string; vol?: number; mute?: boolean; nudge?: number; off: number; len: number; patches?: HeadPatch[] }
+interface HeadTrack { pid: string; name: string; start: number; mime: string; vol?: number; mute?: boolean; nudge?: number; fx?: string; off: number; len: number; patches?: HeadPatch[] }
 interface HeadTake { id: string; n: number; t0: number; mode: string; revealed: boolean; shift?: number; tracks?: HeadTrack[] }
 
 export async function openProject(f: File) {
@@ -136,7 +136,7 @@ export async function openProject(f: File) {
     const list: PackedTake[] = head.takes.map(tk => ({
       id: String(tk.id), n: +tk.n || 1, t0: +tk.t0 || 0, mode: tk.mode === 'blind' ? 'blind' : 'live', revealed: !!tk.revealed, shift: +(tk.shift || 0),
       tracks: Object.fromEntries((tk.tracks || []).map(t => [String(t.pid), {
-        name: t.name, start: +t.start || 0, mime: t.mime, vol: t.vol, mute: t.mute, nudge: t.nudge, data: ab.slice(base + t.off, base + t.off + t.len),
+        name: t.name, start: +t.start || 0, mime: t.mime, vol: t.vol, mute: t.mute, nudge: t.nudge, fx: t.fx, data: ab.slice(base + t.off, base + t.off + t.len),
         patches: (t.patches || []).map(p => ({ id: String(p.id), a: +p.a, b: +p.b, start: +p.start, mime: p.mime, at: p.at, data: ab.slice(base + p.off, base + p.off + p.len) })),
       }])),
     }));

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { setState, useStore, type TakeView } from '../store';
 import { deleteTake, openProject, previewSelf, punchIn, removeMine, revealTake, saveProject, watchTake } from '../engine';
 import { fmt } from '../lib/util';
-import { IFolder, ISave } from './icons';
+import { IFilm, IFolder, ISave } from './icons';
 
 /** Кнопка, которая срабатывает со второго нажатия. */
 function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: string; onConfirm: () => void }) {
@@ -53,7 +53,7 @@ export function Takes() {
   const takes = useStore(s => s.takes);
   return (
     <section className="card">
-      <div className="card-h"><h2>Дубли</h2>{takes.length > 0 && <span className="count-badge">{takes.length}</span>}</div>
+      <div className="card-h"><span className="card-i"><IFilm size={15} /></span><h2>Дубли</h2>{takes.length > 0 && <span className="count-badge">{takes.length}</span>}</div>
       {takes.length
         ? <ol className="takes">{[...takes].reverse().map(tk => <TakeItem key={tk.id} tk={tk} />)}</ol>
         : <p className="muted" style={{ margin: 0 }}>Пока ни одного. Режиссёр ставит серию на нужное место и жмёт «Записать дубль»: у всех пойдёт отсчёт 3-2-1.</p>}

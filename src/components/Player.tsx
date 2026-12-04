@@ -190,7 +190,7 @@ export function Player() {
             <span className="spacer" />
             {loopOk && <button className={`chip loop-chip${loop.on ? ' on' : ''}`} onClick={toggleLoop} title="Петля по кругу (P)">{fmt(loop.a!)} – {fmt(loop.b!)}</button>}
             <button className={`ctrl${loop.on ? ' lit' : ''}`} onClick={() => { setLoopOpen(v => !v); setKeysOpen(false); }} aria-expanded={loopOpen} aria-label="Петля сцены" title="Петля сцены"><ILoop /></button>
-            <button className="ctrl" onClick={() => { setKeysOpen(v => !v); setLoopOpen(false); }} aria-label="Горячие клавиши" title="Горячие клавиши"><IKeys /></button>
+            <button className="ctrl ctrl-keys" onClick={() => { setKeysOpen(v => !v); setLoopOpen(false); }} aria-label="Горячие клавиши" title="Горячие клавиши"><IKeys /></button>
             <button className="ctrl" onClick={toggleFullscreen} aria-label="Полный экран (F)" title="Полный экран (F)"><IFull on={fs} /></button>
           </div>
         </div>

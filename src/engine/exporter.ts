@@ -2,6 +2,7 @@ import { E, dur, getTake, video, type Track } from './core';
 import { applyGains, ctx, master } from './audio';
 import { audible, publishTakes, tEnd, tStart } from './takes';
 import { scheduleVoice } from './dub';
+import { buildFx, fxTail } from './fx';
 import { download } from './files';
 import { wavBlob } from '../lib/wav';
 import { fmt, once, safeName, sleep } from '../lib/util';
@@ -16,12 +17,13 @@ export async function exportWav(takeId: string) {
   if (!tk) return;
   const trs = audible(tk);
   if (!trs.length) return toast('Нет голосов для сведения');
-  const { from, to } = span(trs), sr = 48000;
-  const oc = new OfflineAudioContext(2, Math.ceil((to - from) * sr) + sr / 10, sr);
+  const { from, to } = span(trs), sr = 48000, tail = Math.max(0, ...trs.map(t => fxTail(t.fx)));
+  const oc = new OfflineAudioContext(2, Math.ceil((to - from + tail) * sr) + sr / 10, sr);
   for (const t of trs) {
     const g = oc.createGain();
     g.gain.value = t.vol; g.connect(oc.destination);
-    scheduleVoice(oc, t, g, 0, from, []); // с заплатками и кроссфейдами, как при просмотре
+    // с эффектом, заплатками и кроссфейдами — как при просмотре
+    scheduleVoice(oc, t, buildFx(oc, t.fx, g).input, 0, from, []);
   }
   toast('Свожу голоса…');
   download(wavBlob(await oc.startRendering()), `Дубль ${tk.n} - голоса.wav`);
@@ -49,7 +51,8 @@ export async function exportVideo(takeId: string) {
   const g = cv.getContext('2d')!;
   const draw = () => { try { g.drawImage(video, 0, 0, cv.width, cv.height); } catch { /* кадр не готов */ } };
   const { from: f0, to: t0 } = span(trs);
-  const from = Math.max(0, Math.min(tk.t0, f0) - 0.3), to = Math.min(dur(), t0 + 0.7);
+  const tail = Math.max(0, ...trs.map(t => fxTail(t.fx)));
+  const from = Math.max(0, Math.min(tk.t0, f0) - 0.3), to = Math.min(dur(), t0 + 0.7 + tail);
   const vt = cv.captureStream(30).getVideoTracks()[0];
   const dest = ctx.createMediaStreamDestination(); master.connect(dest);
   const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];

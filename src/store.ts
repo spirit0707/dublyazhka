@@ -26,6 +26,7 @@ export interface TrackView {
   vol: number;
   mute: boolean;
   nudge: number;
+  fx: string;
   ready: boolean;
   failed: boolean;
   start: number;

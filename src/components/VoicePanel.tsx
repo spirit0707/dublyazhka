@@ -1,9 +1,9 @@
 import { Range } from './ui';
 import { useEffect, useRef, useState } from 'react';
 import { setState, useStore, type Person } from '../store';
-import { applyGains, micLevel, saveAudioPrefs, setLat, setPeerVolume, switchMic, toggleDeafen, toggleMute, togglePeerMute } from '../engine';
+import { applyGains, micLevel, saveAudioPrefs, setLat, setPeerVolume, setProfile, switchMic, toggleDeafen, toggleMute, togglePeerMute } from '../engine';
 import { fmt, hue } from '../lib/util';
-import { IGear, IHead, IMic, ISpeaker } from './icons';
+import { IGear, IHead, IHeadset, IMic, ISpeaker } from './icons';
 
 const STATUS: Record<string, string> = { rec: '● пишет', sending: 'отправляет…', sent: 'голос готов' };
 
@@ -69,9 +69,14 @@ function VoiceSettings() {
   const dubVol = useStore(s => s.dubVol);
   const lat = useStore(s => s.lat);
   const latSrc = useStore(s => s.latSrc);
+  const me = useStore(s => s.me);
   const set = (patch: Partial<{ friendsVol: number; dubVol: number }>) => { setState(patch); applyGains(); saveAudioPrefs(); };
   return (
     <div className="vset">
+      <div className="me-form">
+        <label>Имя<input className="txt" maxLength={24} value={me.name} onChange={e => setProfile('name', e.target.value)} /></label>
+        <label>Роль<input className="txt" maxLength={32} value={me.role} onChange={e => setProfile('role', e.target.value)} placeholder="кого озвучиваешь" /></label>
+      </div>
       <label>Микрофон
         <select className="txt" value={mic.deviceId} onChange={e => switchMic(e.target.value)} disabled={!mic.devices.length}>
           {!mic.devices.length && <option value="">Нет доступа к микрофону</option>}
@@ -109,14 +114,14 @@ export function VoicePanel() {
   const meP: Person = roster.find(p => p.id === meId) || { id: meId, name: me.name, micMuted: mic.muted };
   return (
     <section className="card voice">
-      <h2>Голосовой канал <small>{mode === 'live' ? 'все слышат друг друга' : 'слепой режим'}</small></h2>
+      <div className="card-h"><span className="card-i"><IHeadset size={15} /></span><h2>Голосовой канал</h2><span className="count-badge">{roster.length}</span><span className="spacer" /><small className="muted">{mode === 'live' ? 'все слышат друг друга' : 'слепой режим'}</small></div>
       <ul className="people">{roster.map(p => <PersonRow key={p.id} p={p} />)}</ul>
       {mode === 'blind' && <p className="blind-note">В слепом режиме живого звука нет: никто никого не слышит до раскрытия.</p>}
       <div className="userbar">
         <Avatar p={{ ...meP, micMuted: mic.muted }} talking={talking && !mic.muted} />
         <div className="who">
           <b>{me.name || 'Ты'}</b>
-          <small>{!mic.ok ? 'без микрофона' : mic.muted ? 'микрофон выключен' : deafened ? 'никого не слышишь' : 'в эфире'}</small>
+          <small>{!mic.ok ? 'без микрофона' : mic.muted ? 'микрофон выключен' : deafened ? 'никого не слышишь' : 'в эфире'}{me.role ? ' · ' + me.role : ''}</small>
           <MicMeter />
         </div>
         <button className={`icon-btn${mic.muted ? ' off' : ''}`} onClick={toggleMute} disabled={!mic.ok} aria-pressed={mic.muted} aria-label={mic.muted ? 'Включить микрофон (M)' : 'Выключить микрофон (M)'} title={mic.muted ? 'Включить микрофон (M)' : 'Выключить микрофон (M)'}>
@@ -125,7 +130,7 @@ export function VoicePanel() {
         <button className={`icon-btn${deafened ? ' off' : ''}`} onClick={toggleDeafen} aria-pressed={deafened} aria-label={deafened ? 'Снова слышать всех' : 'Заглушить всех'} title={deafened ? 'Снова слышать всех' : 'Заглушить всех'}>
           <IHead off={deafened} size={20} />
         </button>
-        <button className="icon-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label="Настройки голоса" title="Настройки голоса"><IGear size={20} /></button>
+        <button className="icon-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label="Профиль и настройки голоса" title="Имя, роль и настройки голоса"><IGear size={20} /></button>
       </div>
       {open && <VoiceSettings />}
     </section>

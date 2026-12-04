@@ -2,6 +2,7 @@ import { E, getTake, video, type Take, type Track } from './core';
 import { ctx, master } from './audio';
 import { audible, voiceOffset } from './takes';
 import { getState, toast } from '../store';
+import { buildFx, type FxChain } from './fx';
 
 /*
  * Проигрывание голосов дубля синхронно с видео (Web Audio, по времени видео).
@@ -63,11 +64,13 @@ export function scheduleVoice(ac: BaseAudioContext, tr: Track, dest: AudioNode, 
 }
 
 let sources: AudioBufferSourceNode[] = [];
+let chains: FxChain[] = [];
 let anchor: { c: number; v: number } | null = null;
 
 export function stopDub() {
   for (const s of sources) { try { s.stop(); } catch { /* уже */ } }
-  sources = [];
+  for (const c of chains) { c.stop(); try { c.input.disconnect(); } catch { /* уже */ } }
+  sources = []; chains = [];
   anchor = null;
 }
 export const dubSourceCount = () => sources.length;
@@ -86,7 +89,9 @@ export function scheduleDub() {
   for (const [pid, tr] of Object.entries(tk.tracks)) {
     if (!audible(tk).includes(tr)) continue;
     tr.gain.gain.value = tr.vol;
-    scheduleVoice(ctx, tr, tr.gain, now, vt, sources, punchMute(tk, pid));
+    const fx = buildFx(ctx, tr.fx, tr.gain);
+    chains.push(fx);
+    scheduleVoice(ctx, tr, fx.input, now, vt, sources, punchMute(tk, pid));
   }
   anchor = { c: now, v: vt };
 }
@@ -108,14 +113,17 @@ setInterval(() => {
 
 /* «Свой голос» до раскрытия — без видео, просто послушать (с заплатками). */
 let preview: AudioBufferSourceNode[] = [];
+let previewFx: FxChain | null = null;
 export function previewSelf(takeId: string) {
   ctx.resume();
+  previewFx?.stop(); previewFx = null;
   if (preview.length) { preview.forEach(s => { try { s.stop(); } catch { /* */ } }); preview = []; return; }
   preview = [];
   const tr = getTake(takeId)?.tracks[getState().me.id];
   if (!tr?.audio) return toast('Голос ещё обрабатывается');
   const begin = tr.start + voiceOffset(tr);
-  scheduleVoice(ctx, tr, master, ctx.currentTime + 0.05, begin, preview);
+  previewFx = buildFx(ctx, tr.fx, master);
+  scheduleVoice(ctx, tr, previewFx.input, ctx.currentTime + 0.05, begin, preview);
   const mine = preview;
   let left = mine.length;
   mine.forEach(s => s.addEventListener('ended', () => { if (--left <= 0 && preview === mine) preview = []; }));

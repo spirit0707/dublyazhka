@@ -6,6 +6,7 @@ import { reschedSoon, scheduleDub, stopDub } from './dub';
 import { applyGains } from './audio';
 import { getState, setState, toast, type TakeView } from '../store';
 import { clamp, toArrayBuffer } from '../lib/util';
+import { isFx } from './fx';
 
 export const canHear = (tk: Take, pid: string) => tk.revealed || pid === getState().me.id;
 /** Общий сдвиг голоса (свой «Сдвиг» + «Сдвиг всех голосов»), секунды. */
@@ -21,7 +22,7 @@ export function publishTakes() {
   const takes: TakeView[] = E.takes.map(tk => ({
     id: tk.id, n: tk.n, t0: tk.t0, mode: tk.mode, revealed: tk.revealed, shift: tk.shift,
     tracks: Object.entries(tk.tracks).map(([pid, t]) => ({
-      pid, name: t.name, vol: t.vol, mute: t.mute, nudge: t.nudge, ready: !!t.audio, failed: t.failed,
+      pid, name: t.name, vol: t.vol, mute: t.mute, nudge: t.nudge, fx: t.fx, ready: !!t.audio, failed: t.failed,
       start: t.start, duration: t.audio?.duration || 0, mime: t.mime,
       patches: t.patches.map(p => ({ id: p.id, a: p.a, b: p.b })),
     })),
@@ -48,7 +49,7 @@ export async function storeTrack(takeId: string, pid: string, t: Partial<PackedT
   const gain = ctx.createGain(); gain.connect(dubBus);
   const tr: Track = {
     name: String(t.name || '?').slice(0, 24), start: +(t.start ?? 0) || 0, mime: String(t.mime || 'audio/webm'), buf,
-    audio: null, failed: false, vol: isFinite(t.vol as number) ? +(t.vol as number) : 1, mute: !!t.mute, nudge: +(t.nudge || 0), gain, tk: takeId, patches: [],
+    audio: null, failed: false, vol: isFinite(t.vol as number) ? +(t.vol as number) : 1, mute: !!t.mute, nudge: +(t.nudge || 0), fx: isFx(t.fx) ? t.fx : 'none', gain, tk: takeId, patches: [],
   };
   gain.gain.value = tr.vol;
   tk.tracks[pid] = tr;
@@ -115,13 +116,13 @@ export function removeTrack(id: string, pid: string) {
 export function packTake(tk: Take): PackedTake {
   return {
     id: tk.id, n: tk.n, t0: tk.t0, mode: tk.mode, revealed: tk.revealed, shift: tk.shift || 0,
-    tracks: Object.fromEntries(Object.entries(tk.tracks).map(([pid, t]) => [pid, { name: t.name, start: t.start, mime: t.mime, data: t.buf, vol: t.vol, mute: t.mute, nudge: t.nudge, patches: t.patches.map(packPatch) }])),
+    tracks: Object.fromEntries(Object.entries(tk.tracks).map(([pid, t]) => [pid, { name: t.name, start: t.start, mime: t.mime, data: t.buf, vol: t.vol, mute: t.mute, nudge: t.nudge, fx: t.fx, patches: t.patches.map(packPatch) }])),
   };
 }
 
 /* ---------- общие настройки микшера ---------- */
-export type MixKey = 'vol' | 'mute' | 'nudge' | 'shift';
-export interface MixMsg { takeId: string; pid: string; k: MixKey; v: number | boolean }
+export type MixKey = 'vol' | 'mute' | 'nudge' | 'shift' | 'fx';
+export interface MixMsg { takeId: string; pid: string; k: MixKey; v: number | boolean | string }
 
 export function applyMix(m: MixMsg): boolean {
   const tk = getTake(m.takeId);
@@ -134,6 +135,7 @@ export function applyMix(m: MixMsg): boolean {
     if (m.k === 'vol') { tr.vol = clamp(+(m.v as number) || 0, 0, 2); tr.gain.gain.value = tr.vol; }
     else if (m.k === 'nudge') tr.nudge = ms(m.v);
     else if (m.k === 'mute') tr.mute = !!m.v;
+    else if (m.k === 'fx') { if (!isFx(m.v)) return false; tr.fx = m.v; }
     else return false;
   }
   if (m.k !== 'vol' && getState().activeTake === tk.id && !video.paused) reschedSoon();
@@ -174,7 +176,7 @@ export function mergeTakes(list: unknown, from: string | null) {
         continue;
       }
       storeTrack(cur.id, pid, t);
-      broadcast({ type: 'track', takeId: cur.id, peerId: pid, name: t.name, start: t.start, mime: t.mime, data: t.data, vol: t.vol, mute: t.mute, nudge: t.nudge, patches: t.patches }, from);
+      broadcast({ type: 'track', takeId: cur.id, peerId: pid, name: t.name, start: t.start, mime: t.mime, data: t.data, vol: t.vol, mute: t.mute, nudge: t.nudge, fx: t.fx, patches: t.patches }, from);
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { setState, toast, useStore } from '../store';
-import { cancelExport, frameStep, jump, loadVideoFile, markA, markB, retryMic, setMode, setProfile, startTake, stopTake, toggleFullscreen, toggleLoop, toggleMute, togglePlay } from '../engine';
+import { cancelExport, frameStep, jump, loadVideoFile, markA, markB, retryMic, setMode, startTake, stopTake, toggleFullscreen, toggleLoop, toggleMute, togglePlay } from '../engine';
 import { fmt } from '../lib/util';
 import { MB } from '../lib/util';
 import { Player } from './Player';
@@ -20,6 +20,11 @@ function RoomCode() {
   return <button className="code" onClick={copy} title="Скопировать ссылку-приглашение"><span className="muted">Комната</span><b className="mono">{code}</b><ICopy size={14} /></button>;
 }
 
+function HostBadge() {
+  const isHost = useStore(s => s.isHost);
+  return <span className="badge outline role-badge">{isHost ? 'режиссёр' : 'участник'}</span>;
+}
+
 function ModeSwitch() {
   const mode = useStore(s => s.mode);
   const isHost = useStore(s => s.isHost);
@@ -35,35 +40,34 @@ function ModeSwitch() {
   );
 }
 
-function MeCard() {
-  const me = useStore(s => s.me);
-  return (
-    <section className="card">
-      <h2>Ты</h2>
-      <div className="me-form">
-        <input className="txt" maxLength={24} value={me.name} onChange={e => setProfile('name', e.target.value)} aria-label="Имя" />
-        <input className="txt" maxLength={32} value={me.role} onChange={e => setProfile('role', e.target.value)} placeholder="роль" aria-label="Роль" />
-      </div>
-    </section>
-  );
-}
-
-function Actions() {
+/** Пульт под плеером: запись, состояние комнаты, петля. */
+function Transport() {
   const isHost = useStore(s => s.isHost);
-  const rec = useStore(s => !!s.recTakeId);
+  const recId = useStore(s => s.recTakeId);
+  const recN = useStore(s => s.takes.find(t => t.id === s.recTakeId)?.n);
   const exporting = useStore(s => !!s.exporting);
   const punch = useStore(s => !!s.punch);
   const loop = useStore(s => s.loop);
+  const roster = useStore(s => s.roster);
   const byLoop = loop.a != null && loop.b != null;
+  const withVideo = roster.filter(p => p.hasVideo).length;
+  const ready = roster.length > 0 && withVideo === roster.length;
   return (
-    <div className="actions">
-      {isHost && !rec && <button className="btn rec" disabled={exporting || punch} onClick={startTake}>
-        <i className="rec-dot" />{byLoop ? `Записать дубль по петле ${fmt(loop.a!)}–${fmt(loop.b!)}` : 'Записать дубль отсюда'}
+    <div className="transport">
+      {isHost && !recId && <button className="btn rec" disabled={exporting || punch} onClick={startTake}>
+        <i className="rec-dot" />{byLoop ? 'Записать по петле' : 'Записать дубль'}
       </button>}
-      {isHost && rec && <button className="btn stop" onClick={stopTake}><i className="stop-sq" />Стоп</button>}
-      {!isHost && <span className="muted">Запись и раскрытие запускает режиссёр</span>}
+      {isHost && recId && <button className="btn stop" onClick={stopTake}><i className="stop-sq" />Стоп</button>}
+      <div className="tp-status">
+        {recId
+          ? <b className="tp-live"><i />Идёт запись · Дубль {recN}</b>
+          : <b>{isHost ? (byLoop ? `Сцена ${fmt(loop.a!)} – ${fmt(loop.b!)}` : 'Запись с текущего места') : 'Запись запускает режиссёр'}</b>}
+        <small className={ready ? 'ok' : 'warn'}>
+          <i className="dot" />{roster.length ? (ready ? `Видео открыто у всех (${roster.length})` : `Видео открыто у ${withVideo} из ${roster.length}`) : 'Подключаемся…'}
+        </small>
+      </div>
       <span className="spacer" />
-      <label className="btn small outline"><IFilm size={14} />Другое видео<input type="file" accept="video/*,.mkv" hidden onChange={e => { loadVideoFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      <label className="btn small ghost"><IFilm size={14} />Другое видео<input type="file" accept="video/*,.mkv" hidden onChange={e => { loadVideoFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
     </div>
   );
 }
@@ -128,26 +132,29 @@ export function Studio() {
       <header className="top">
         <span className="logo"><IWave size={16} /></span>
         <div className="brand">Дубляжка</div>
+        <HostBadge />
         <span className="spacer" />
         <RoomCode />
         <ModeSwitch />
         <ThemeToggle />
       </header>
       <p className={`mode-note ${mode}`}>
+        {mode === 'live' ? <IUsers size={15} /> : <IEyeOff size={15} />}
         {mode === 'live'
-          ? <><b>Вместе.</b> Все слышат друг друга вживую, а голос каждого пишется отдельно у него в браузере.</>
-          : <><b>Слепой режим.</b> Никто никого не слышит. Голоса копятся «под замком» и сводятся, только когда режиссёр нажмёт «Раскрыть».</>}
+          ? <span><b>Вместе.</b> Все слышат друг друга вживую, а голос каждого пишется отдельно.</span>
+          : <span><b>Слепой режим.</b> Никто никого не слышит, голоса «под замком» до раскрытия.</span>}
       </p>
       <MicBar />
       <div className="grid">
         <div>
-          <Player />
-          <Actions />
+          <div className="stage">
+            <Player />
+            <Transport />
+          </div>
           <Bars />
           <Mixer />
         </div>
         <aside className="side">
-          <MeCard />
           <VoicePanel />
           <Takes />
         </aside>

@@ -58,3 +58,6 @@ export const IHeadset = (p: P) => <L {...p}><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2
 export const IWave = (p: P) => <L {...p}><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3" /></L>;
 export const ISun = (p: P) => <L {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></L>;
 export const IMoon = (p: P) => <L {...p}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" /></L>;
+export const IPlus = (p: P) => <L {...p}><path d="M12 5v14M5 12h14" /></L>;
+export const IMinus = (p: P) => <L {...p}><path d="M5 12h14" /></L>;
+export const ISpark = (p: P) => <L {...p}><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></L>;
