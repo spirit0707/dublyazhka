@@ -1,5 +1,5 @@
 import { setState, useStore, type TrackView } from '../store';
-import { applyGains, downloadTrack, exportVideo, exportWav, saveAudioPrefs, setMix, watchTake } from '../engine';
+import { applyGains, downloadTrack, exportVideo, exportWav, saveAudioPrefs, setMix, undoPatch, watchTake } from '../engine';
 import type { MixKey } from '../engine/takes';
 import { fmtMs, hue } from '../lib/util';
 
@@ -20,9 +20,12 @@ function Shift({ takeId, pid, k, label, value }: { takeId: string; pid: string; 
 }
 
 function TrackRow({ takeId, t }: { takeId: string; t: TrackView }) {
+  const mine = useStore(s => s.me.id === t.pid);
   return (
     <div className="mrow">
-      <div className="who"><i style={{ ['--h' as string]: hue(t.pid) }} />{t.name}{!t.ready && <span className="muted">{t.failed ? ' не читается' : ' обработка…'}</span>}</div>
+      <div className="who"><i style={{ ['--h' as string]: hue(t.pid) }} />{t.name}{!t.ready && <span className="muted">{t.failed ? ' не читается' : ' обработка…'}</span>}
+        {t.patches.length > 0 && <span className="patches">перезаписано: {t.patches.length}{mine && <button className="linkbtn" onClick={() => undoPatch(takeId)}>отменить последнее</button>}</span>}
+      </div>
       <label>Громкость
         <input type="range" min={0} max={2} step={0.01} value={t.vol}
           onChange={e => setMix({ takeId, pid: t.pid, k: 'vol', v: +e.target.value }, false)}

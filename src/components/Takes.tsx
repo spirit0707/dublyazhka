@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setState, useStore, type TakeView } from '../store';
-import { deleteTake, openProject, previewSelf, removeMine, revealTake, saveProject, watchTake } from '../engine';
+import { deleteTake, openProject, previewSelf, punchIn, removeMine, revealTake, saveProject, watchTake } from '../engine';
 import { fmt } from '../lib/util';
 
 /** Кнопка, которая срабатывает со второго нажатия. */
@@ -20,6 +20,8 @@ function TakeItem({ tk }: { tk: TakeView }) {
   const active = useStore(s => s.activeTake === tk.id);
   const sel = useStore(s => s.selTake === tk.id);
   const live = useStore(s => s.recTakeId === tk.id);
+  const busy = useStore(s => !!s.recTakeId || !!s.punch || !!s.exporting);
+  const loopOk = useStore(s => s.loop.a != null && s.loop.b != null);
   const locked = !tk.revealed;
   const mine = tk.tracks.some(t => t.pid === meId);
   const tag = tk.mode === 'blind' ? (locked ? 'слепой · под замком' : 'слепой · раскрыт') : 'вместе';
@@ -36,6 +38,8 @@ function TakeItem({ tk }: { tk: TakeView }) {
           {!locked && <button className="btn small" onClick={() => watchTake(tk.id)}>Смотреть вместе</button>}
           {!locked && <button className="btn small ghost" onClick={() => setState({ selTake: sel ? null : tk.id })}>{sel ? 'Скрыть микшер' : 'Микшер'}</button>}
           {locked && mine && <button className="btn small ghost" onClick={() => previewSelf(tk.id)}>Свой голос</button>}
+          {mine && <button className="btn small ghost" disabled={busy} onClick={() => punchIn(tk.id)}
+            title={loopOk ? 'Перезаписать свой голос только внутри петли' : 'Сначала отметь реплику петлёй: [ и ]'}>Перезаписать реплику</button>}
           {isHost && <ConfirmButton label="Удалить дубль" confirm="Точно удалить у всех?" onConfirm={() => deleteTake(tk.id)} />}
           {!isHost && mine && <ConfirmButton label="Убрать мой голос" confirm="Точно убрать?" onConfirm={() => removeMine(tk.id)} />}
         </div>

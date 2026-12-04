@@ -31,6 +31,7 @@ export interface TrackView {
   start: number;
   duration: number;
   mime: string;
+  patches: { id: string; a: number; b: number }[];
 }
 
 export interface TakeView {
@@ -46,6 +47,8 @@ export interface TakeView {
 export interface FileLink { name: string; url: string; size: number }
 export interface RecentRoom { code: string; at: number; host: boolean; takes: number; video: string }
 export interface MicDevice { id: string; label: string }
+export interface Loop { a: number | null; b: number | null; on: boolean }
+export interface Punch { takeId: string; a: number; b: number; phase: 'count' | 'rec' }
 
 export interface State {
   screen: 'lobby' | 'studio';
@@ -69,6 +72,8 @@ export interface State {
   recPlayedAt: number | null;
   countdown: { label: string; n: number } | null;
   exporting: { progress: string } | null;
+  loop: Loop;
+  punch: Punch | null;
 
   video: { loaded: boolean; name: string; duration: number };
 
@@ -116,6 +121,8 @@ export const useStore = create<State>()(() => ({
   recPlayedAt: null,
   countdown: null,
   exporting: null,
+  loop: { a: null, b: null, on: false },
+  punch: null,
 
   video: { loaded: false, name: '', duration: 0 },
 

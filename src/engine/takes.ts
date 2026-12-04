@@ -1,4 +1,4 @@
-import { E, getTake, video, type PackedTake, type PackedTrack, type Take, type Track } from './core';
+import { E, getTake, video, type PackedPatch, type PackedTake, type PackedTrack, type Patch, type Take, type Track } from './core';
 import { ctx, dubBus } from './audio';
 import { broadcast, toHost } from './net';
 import { saveTake, unsaveTake } from './storage';
@@ -8,7 +8,11 @@ import { getState, setState, toast, type TakeView } from '../store';
 import { clamp, toArrayBuffer } from '../lib/util';
 
 export const canHear = (tk: Take, pid: string) => tk.revealed || pid === getState().me.id;
-export const tStart = (tr: Track) => tr.start + (tr.nudge + (getTake(tr.tk)?.shift || 0)) / 1000;
+/** Общий сдвиг голоса (свой «Сдвиг» + «Сдвиг всех голосов»), секунды. */
+export const voiceOffset = (tr: Track) => (tr.nudge + (getTake(tr.tk)?.shift || 0)) / 1000;
+export const tStart = (tr: Track) => tr.start + voiceOffset(tr);
+/** Где голос заканчивается с учётом заплаток. */
+export const tEnd = (tr: Track) => Math.max(tStart(tr) + (tr.audio?.duration || 0), ...tr.patches.map(p => p.b + voiceOffset(tr)));
 export const audible = (tk: Take) =>
   Object.entries(tk.tracks).filter(([pid, t]) => t.audio && !t.mute && canHear(tk, pid)).map(([, t]) => t);
 
@@ -19,6 +23,7 @@ export function publishTakes() {
     tracks: Object.entries(tk.tracks).map(([pid, t]) => ({
       pid, name: t.name, vol: t.vol, mute: t.mute, nudge: t.nudge, ready: !!t.audio, failed: t.failed,
       start: t.start, duration: t.audio?.duration || 0, mime: t.mime,
+      patches: t.patches.map(p => ({ id: p.id, a: p.a, b: p.b })),
     })),
   }));
   setState({ takes });
@@ -43,7 +48,7 @@ export async function storeTrack(takeId: string, pid: string, t: Partial<PackedT
   const gain = ctx.createGain(); gain.connect(dubBus);
   const tr: Track = {
     name: String(t.name || '?').slice(0, 24), start: +(t.start ?? 0) || 0, mime: String(t.mime || 'audio/webm'), buf,
-    audio: null, failed: false, vol: isFinite(t.vol as number) ? +(t.vol as number) : 1, mute: !!t.mute, nudge: +(t.nudge || 0), gain, tk: takeId,
+    audio: null, failed: false, vol: isFinite(t.vol as number) ? +(t.vol as number) : 1, mute: !!t.mute, nudge: +(t.nudge || 0), gain, tk: takeId, patches: [],
   };
   gain.gain.value = tr.vol;
   tk.tracks[pid] = tr;
@@ -52,8 +57,38 @@ export async function storeTrack(takeId: string, pid: string, t: Partial<PackedT
   try { tr.audio = await ctx.decodeAudioData(buf.slice(0)); }
   catch (e) { console.warn(e); tr.failed = true; toast('Не удалось разобрать голос ' + tr.name); }
   publishTakes();
+  for (const p of t.patches || []) await storePatch(takeId, pid, p);
   if (getState().activeTake === takeId && !video.paused) scheduleDub();
 }
+
+/* ---------- заплатки (перезапись реплики) ---------- */
+export async function storePatch(takeId: string, pid: string, p: Partial<PackedPatch> & { data: unknown }) {
+  const tr = getTake(takeId)?.tracks[pid];
+  if (!tr || !p.id || tr.patches.some(x => x.id === p.id)) return;
+  const buf = await toArrayBuffer(p.data);
+  if (!buf || tr.patches.some(x => x.id === p.id)) return;
+  const patch: Patch = { id: String(p.id), a: +(p.a ?? 0), b: +(p.b ?? 0), start: +(p.start ?? 0), mime: String(p.mime || 'audio/webm'), buf, audio: null, at: +(p.at || Date.now()) };
+  try { patch.audio = await ctx.decodeAudioData(buf.slice(0)); }
+  catch (e) { console.warn(e); toast('Не удалось разобрать перезаписанный кусок'); return; }
+  if (tr.patches.some(x => x.id === patch.id)) return;
+  tr.patches.push(patch);
+  tr.patches.sort((x, y) => x.at - y.at);
+  const tk = getTake(takeId)!;
+  saveTake(tk);
+  publishTakes();
+  if (getState().activeTake === takeId && !video.paused) reschedSoon();
+}
+export function removePatch(takeId: string, pid: string, id: string) {
+  const tk = getTake(takeId), tr = tk?.tracks[pid];
+  if (!tk || !tr) return;
+  const before = tr.patches.length;
+  tr.patches = tr.patches.filter(p => p.id !== id);
+  if (tr.patches.length === before) return;
+  saveTake(tk);
+  publishTakes();
+  if (getState().activeTake === takeId && !video.paused) reschedSoon();
+}
+const packPatch = (p: Patch): PackedPatch => ({ id: p.id, a: p.a, b: p.b, start: p.start, mime: p.mime, data: p.buf, at: p.at });
 
 export function removeTake(id: string) {
   const tk = getTake(id);
@@ -80,7 +115,7 @@ export function removeTrack(id: string, pid: string) {
 export function packTake(tk: Take): PackedTake {
   return {
     id: tk.id, n: tk.n, t0: tk.t0, mode: tk.mode, revealed: tk.revealed, shift: tk.shift || 0,
-    tracks: Object.fromEntries(Object.entries(tk.tracks).map(([pid, t]) => [pid, { name: t.name, start: t.start, mime: t.mime, data: t.buf, vol: t.vol, mute: t.mute, nudge: t.nudge }])),
+    tracks: Object.fromEntries(Object.entries(tk.tracks).map(([pid, t]) => [pid, { name: t.name, start: t.start, mime: t.mime, data: t.buf, vol: t.vol, mute: t.mute, nudge: t.nudge, patches: t.patches.map(packPatch) }])),
   };
 }
 
@@ -128,9 +163,18 @@ export function mergeTakes(list: unknown, from: string | null) {
     if (!had || (cur.revealed && !wasRevealed))
       broadcast({ type: 'addtake', take: { id: cur.id, n: cur.n, t0: cur.t0, mode: cur.mode, revealed: cur.revealed, shift: cur.shift } }, from);
     for (const [pid, t] of Object.entries(tk.tracks || {})) {
-      if (cur.tracks[pid]) continue;
+      const have = cur.tracks[pid];
+      if (have) {
+        // голос уже есть — докинуть заплатки, которых у нас не было
+        for (const p of t.patches || []) {
+          if (have.patches.some(x => x.id === p.id)) continue;
+          storePatch(cur.id, pid, p);
+          broadcast({ type: 'patch', takeId: cur.id, pid, patch: p }, from);
+        }
+        continue;
+      }
       storeTrack(cur.id, pid, t);
-      broadcast({ type: 'track', takeId: cur.id, peerId: pid, name: t.name, start: t.start, mime: t.mime, data: t.data, vol: t.vol, mute: t.mute, nudge: t.nudge }, from);
+      broadcast({ type: 'track', takeId: cur.id, peerId: pid, name: t.name, start: t.start, mime: t.mime, data: t.data, vol: t.vol, mute: t.mute, nudge: t.nudge, patches: t.patches }, from);
     }
   }
 }

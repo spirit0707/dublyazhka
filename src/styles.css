@@ -142,6 +142,28 @@ h1{font-size:clamp(40px,6vw,60px);margin:0 0 16px;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){.rec-badge i,.flash{animation:none}}
 @media(max-width:560px){.vol-wrap input{display:none}.ctrl{width:38px;height:38px}}
 
+/* петля и перезапись */
+.progress .loopband{position:absolute;top:-3px;bottom:-3px;border-radius:3px;background:rgba(255,255,255,.18);border-left:2px solid #fff;border-right:2px solid #fff}
+.progress .loopband.on{background:color-mix(in srgb,var(--acc) 35%,transparent);border-color:var(--acc)}
+.progress .loopflag{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff}
+.ctrl.lit{color:var(--acc)}
+.loop-chip{cursor:pointer;padding:0 12px;font-variant-numeric:tabular-nums}
+.loop-chip.on{border-color:var(--acc);color:var(--acc)}
+.loop-panel{position:absolute;right:14px;bottom:70px;width:min(340px,calc(100% - 28px));display:grid;gap:10px;padding:14px;border-radius:14px;background:rgba(14,9,18,.95);border:1px solid var(--line);font-size:14px}
+.loop-panel small{color:var(--mute);font-size:12px;line-height:1.5}
+.loop-panel kbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);font:700 11px Manrope,sans-serif;text-align:center}
+.lp-row{display:flex;align-items:center;gap:10px}
+.lp-k{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--panel2);font-weight:800;flex:none}
+.lp-t{width:56px;font-weight:700;font-variant-numeric:tabular-nums}
+.lp-row .btn{margin-left:auto}
+.punch-badge{background:rgba(120,10,10,.75)}
+.punch-badge button{border:0;background:transparent;color:#fff;cursor:pointer;width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
+.punch-badge button:hover{background:rgba(255,255,255,.2)}
+.patches{font-size:12px;font-weight:600;color:var(--blind);margin-left:6px;display:inline-flex;gap:8px;align-items:center}
+.linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
+.linkbtn:hover{color:var(--ink)}
+@media(max-width:600px){.loop-chip{display:none}}
+
 /* ===== голосовая панель как в Discord ===== */
 .people{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .person{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;border-radius:12px}
@@ -185,7 +207,7 @@ h1{font-size:clamp(40px,6vw,60px);margin:0 0 16px;text-wrap:balance}
 .mix-h h2{font-size:17px;margin:0 auto 0 0}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto auto auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .mrow label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
-.mrow .who{display:flex;align-items:center;gap:8px;font-weight:700}
+.mrow .who{display:flex;align-items:center;gap:8px;font-weight:700;flex-wrap:wrap}
 .mrow .who i{width:12px;height:12px;border-radius:50%;background:hsl(var(--h) 65% 66%);flex:none}
 .mrow.orig{grid-template-columns:minmax(0,1fr) minmax(0,2.5fr)}
 .mrow.all{grid-template-columns:minmax(0,1fr) minmax(0,2.5fr) auto}

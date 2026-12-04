@@ -11,6 +11,8 @@ import { setupCall, syncCalls } from './live';
 import { restoreSaved, touchRoom } from './storage';
 import { initLat } from './calib';
 import { video } from './core';
+import { applyLoop } from './loop';
+import { removePatch, storePatch } from './takes';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Msg = { type: string; [k: string]: any };
@@ -271,7 +273,7 @@ function hostOnData(conn: DataConnection, m: Msg) {
   const id = conn.peer;
   switch (m.type) {
     case 'hello':
-      conn.send({ type: 'welcome', mode: getState().mode, takes: E.takes.map(packTake) });
+      conn.send({ type: 'welcome', mode: getState().mode, loop: getState().loop, takes: E.takes.map(packTake) });
       hostUpsert(id, { name: String(m.name || 'Гость').slice(0, 24), role: String(m.role || '').slice(0, 32), mic: !!m.mic, micMuted: !!m.micMuted, hasVideo: false, rec: 'idle' });
       toast((m.name || 'Гость') + (m.rejoin ? ' снова с нами' : ' в комнате'));
       break;
@@ -287,6 +289,9 @@ function hostOnData(conn: DataConnection, m: Msg) {
     case 'ping': try { conn.send({ type: 'pong', ts: m.ts }); } catch { /* */ } break;
     case 'mix': if (applyMix(m as unknown as MixMsg)) broadcast(m, id); break;
     case 'deltrack': removeTrack(m.takeId, id); broadcast({ type: 'deltrack', takeId: m.takeId, peerId: id }, id); break;
+    case 'loop': applyLoop(m.loop); broadcast({ type: 'loop', loop: getState().loop }, id); break;
+    case 'patch': storePatch(m.takeId, id, m.patch); broadcast({ type: 'patch', takeId: m.takeId, pid: id, patch: m.patch }, id); break;
+    case 'unpatch': removePatch(m.takeId, id, m.id); broadcast({ type: 'unpatch', takeId: m.takeId, pid: id, id: m.id }, id); break;
     case 'track': {
       const p = getState().roster.find(x => x.id === id);
       const t = { takeId: m.takeId, peerId: id, name: p?.name || m.name, start: m.start, mime: m.mime, data: m.data };
@@ -299,6 +304,7 @@ function clientOnData(m: Msg) {
   switch (m.type) {
     case 'welcome':
       setState({ mode: m.mode as Mode });
+      if (m.loop) applyLoop(m.loop);
       for (const tk of m.takes || []) { addTake(tk); for (const [pid, t] of Object.entries(tk.tracks || {})) storeTrack(tk.id, pid, t as never); }
       break;
     case 'roster': setState({ roster: m.roster }); syncCalls(); break;
@@ -322,6 +328,9 @@ function clientOnData(m: Msg) {
     case 'addtake': addTake(m.take); break;
     case 'mix': applyMix(m as unknown as MixMsg); break;
     case 'deltrack': removeTrack(m.takeId, m.peerId); break;
+    case 'loop': applyLoop(m.loop); break;
+    case 'patch': storePatch(m.takeId, m.pid, m.patch); break;
+    case 'unpatch': removePatch(m.takeId, m.pid, m.id); break;
   }
 }
 

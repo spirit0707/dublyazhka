@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, setState } from '../store';
-import { applyGains, ctl, dubOff, dur, jump, loadVideoFile, registerPlayer, saveAudioPrefs, tStart, toggleFullscreen, togglePlay, video } from '../engine';
+import { applyGains, cancelPunch, clearLoop, ctl, dubOff, dur, jump, loadVideoFile, markA, markB, registerPlayer, saveAudioPrefs, tStart, toggleFullscreen, toggleLoop, togglePlay, video } from '../engine';
 import { getTake } from '../engine/core';
 import { fmt } from '../lib/util';
-import { IBack, IClose, IFull, IFwd, IKeys, IPause, IPlay, IVol } from './icons';
+import { IBack, IClose, IFull, IFwd, IKeys, ILoop, IPause, IPlay, IVol } from './icons';
 
 type Flash = { kind: 'play' | 'pause' | 'back' | 'fwd'; id: number } | null;
 
@@ -20,7 +20,9 @@ export function Player() {
   const takes = useStore(s => s.takes);
   const activeTake = useStore(s => s.activeTake);
   const volume = useStore(s => s.volume);
-  const busy = !!recTakeId || !!exporting;
+  const loop = useStore(s => s.loop);
+  const punch = useStore(s => s.punch);
+  const busy = !!recTakeId || !!exporting || !!punch;
 
   const [paused, setPaused] = useState(video.paused);
   const [t, setT] = useState(video.currentTime);
@@ -31,6 +33,7 @@ export function Player() {
   const [flash, setFlash] = useState<Flash>(null);
   const [fs, setFs] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [loopOpen, setLoopOpen] = useState(false);
   const [recTime, setRecTime] = useState(0);
   const lastVol = useRef(volume || 1);
   const hideT = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -124,10 +127,11 @@ export function Player() {
     });
   }, [takes, d]);
   const activeN = takes.find(x => x.id === activeTake)?.n;
-  const ui = showUi || paused || !loaded || keysOpen;
+  const ui = showUi || paused || !loaded || keysOpen || loopOpen;
+  const loopOk = loop.a != null && loop.b != null;
 
   return (
-    <div ref={wrapRef} className={`player${recTakeId ? ' onair' : ''}${ui ? '' : ' hide-ui'}`} onMouseMove={poke} onMouseLeave={() => { if (!video.paused) setShowUi(false); }}>
+    <div ref={wrapRef} className={`player${recTakeId || punch?.phase === 'rec' ? ' onair' : ''}${ui ? '' : ' hide-ui'}`} onMouseMove={poke} onMouseLeave={() => { if (!video.paused) setShowUi(false); }}>
       <div ref={hostRef} className="vhost" />
       <div className="hit" onClick={onStageClick} />
 
@@ -144,7 +148,12 @@ export function Player() {
       </div>}
 
       {recTakeId && <div className="rec-badge"><i />REC <span>{fmt(recTime)}</span></div>}
-      {activeN && !recTakeId && !exporting && (
+      {punch && (
+        <div className="rec-badge punch-badge"><i />ПЕРЕЗАПИСЬ <span>{fmt(punch.a)} – {fmt(punch.b)}</span>
+          <button onClick={cancelPunch} aria-label="Отменить перезапись" title="Отменить"><IClose size={14} /></button>
+        </div>
+      )}
+      {activeN && !recTakeId && !exporting && !punch && (
         <div className="top-chips"><span className="chip">Озвучка · Дубль {activeN}<button onClick={dubOff} title="Оригинал без озвучки" aria-label="Выключить озвучку"><IClose size={14} /></button></span></div>
       )}
 
@@ -157,6 +166,8 @@ export function Player() {
             onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={onBarUp} onPointerLeave={() => setHover(null)}
             role="slider" aria-label="Позиция" aria-valuemin={0} aria-valuemax={Math.round(d)} aria-valuenow={Math.round(shown)} tabIndex={-1}>
             <div className="rail">
+              {loopOk && <div className={`loopband${loop.on ? ' on' : ''}`} style={{ left: (loop.a! / (d || 1)) * 100 + '%', width: ((loop.b! - loop.a!) / (d || 1)) * 100 + '%' }} />}
+              {loop.a != null && !loopOk && <div className="loopflag" style={{ left: (loop.a / (d || 1)) * 100 + '%' }} />}
               <div className="fill" style={{ width: pct + '%' }} />
               {marks.map(m => <span key={m.id} className={`mark${m.locked ? ' locked' : ''}`} style={{ left: m.left + '%', width: m.width + '%' }} title={`Дубль ${m.n}`} />)}
               <div className="knob" style={{ left: pct + '%' }} />
@@ -175,16 +186,32 @@ export function Player() {
             </div>
             <span className="time">{fmt(shown)} <span>/ {fmt(d)}</span></span>
             <span className="spacer" />
-            <button className="ctrl" onClick={() => setKeysOpen(v => !v)} aria-label="Горячие клавиши" title="Горячие клавиши"><IKeys /></button>
+            {loopOk && <button className={`chip loop-chip${loop.on ? ' on' : ''}`} onClick={toggleLoop} title="Петля по кругу (P)">{fmt(loop.a!)} – {fmt(loop.b!)}</button>}
+            <button className={`ctrl${loop.on ? ' lit' : ''}`} onClick={() => { setLoopOpen(v => !v); setKeysOpen(false); }} aria-expanded={loopOpen} aria-label="Петля сцены" title="Петля сцены"><ILoop /></button>
+            <button className="ctrl" onClick={() => { setKeysOpen(v => !v); setLoopOpen(false); }} aria-label="Горячие клавиши" title="Горячие клавиши"><IKeys /></button>
             <button className="ctrl" onClick={toggleFullscreen} aria-label="Полный экран (F)" title="Полный экран (F)"><IFull on={fs} /></button>
           </div>
         </div>
+        {loopOpen && (
+          <div className="loop-panel" onMouseEnter={() => { overUi.current = true; }}>
+            <b>Петля сцены</b>
+            <div className="lp-row"><span className="lp-k">A</span><span className="lp-t">{loop.a != null ? fmt(loop.a) : '—'}</span><button className="btn small" disabled={busy} onClick={markA}>Отметить начало</button></div>
+            <div className="lp-row"><span className="lp-k">B</span><span className="lp-t">{loop.b != null ? fmt(loop.b) : '—'}</span><button className="btn small" disabled={busy} onClick={markB}>Отметить конец</button></div>
+            <div className="lp-row">
+              <label className="chk"><input type="checkbox" checked={loop.on} disabled={!loopOk} onChange={toggleLoop} />Повторять по кругу</label>
+              <span className="spacer" />
+              <button className="btn small ghost" disabled={loop.a == null} onClick={clearLoop}>Сбросить</button>
+            </div>
+            <small>Петля общая для комнаты. С ней режиссёр пишет дубль ровно этой сцены, а ты можешь перезаписать в дубле только эту реплику. Клавиши: <kbd>[</kbd> начало, <kbd>]</kbd> конец, <kbd>P</kbd> по кругу.</small>
+          </div>
+        )}
         {keysOpen && (
           <div className="keys-help" onClick={() => setKeysOpen(false)}>
             <div><kbd>Пробел</kbd> или <kbd>K</kbd> пауза</div>
             <div><kbd>←</kbd><kbd>→</kbd> 5 секунд, с <kbd>Shift</kbd> — 1 секунда</div>
             <div><kbd>J</kbd><kbd>L</kbd> 10 секунд</div>
             <div><kbd>,</kbd><kbd>.</kbd> кадр назад и вперёд</div>
+            <div><kbd>[</kbd><kbd>]</kbd> начало и конец петли · <kbd>P</kbd> по кругу</div>
             <div><kbd>F</kbd> полный экран · <kbd>M</kbd> микрофон</div>
             <div>Двойной клик слева или справа — ±10 с</div>
           </div>

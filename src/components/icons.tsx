@@ -39,4 +39,5 @@ export const IHead = ({ off, ...p }: P & { off?: boolean }) => (
 );
 export const IGear = (p: P) => <S {...p}><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5-1.6-.9a6.9 6.9 0 0 0 0-1.2l1.6-.9a.6.6 0 0 0 .2-.8l-1.6-2.8a.6.6 0 0 0-.8-.2l-1.6.9a7 7 0 0 0-1-.6V5a.6.6 0 0 0-.6-.6h-3.2a.6.6 0 0 0-.6.6v1.9a7 7 0 0 0-1 .6l-1.6-.9a.6.6 0 0 0-.8.2L4.6 9.6a.6.6 0 0 0 .2.8l1.6.9a6.9 6.9 0 0 0 0 1.2l-1.6.9a.6.6 0 0 0-.2.8l1.6 2.8a.6.6 0 0 0 .8.2l1.6-.9a7 7 0 0 0 1 .6V19a.6.6 0 0 0 .6.6h3.2a.6.6 0 0 0 .6-.6v-1.9a7 7 0 0 0 1-.6l1.6.9a.6.6 0 0 0 .8-.2l1.6-2.8a.6.6 0 0 0-.2-.8z" /></S>;
 export const ISpeaker = ({ off, ...p }: P & { off?: boolean }) => <IVol level={off ? 0 : 1} {...p} />;
+export const ILoop = (p: P) => <S {...p}><path d="M7 7h10a3 3 0 0 1 3 3v1M17 17H7a3 3 0 0 1-3-3v-1" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" /><path d="M15 4l3 3-3 3M9 20l-3-3 3-3" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></S>;
 export const IClose = (p: P) => <S {...p}><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></S>;

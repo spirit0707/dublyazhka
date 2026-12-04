@@ -11,7 +11,7 @@ import { getState } from '../store';
 export type CtlAction = 'play' | 'pause' | 'seek';
 export interface CtlMsg { type: 'ctl'; a: CtlAction | 'sync'; t: number | null; from?: string; playing?: boolean }
 
-const busy = () => !!E.rec || !!getState().exporting;
+const busy = () => !!E.rec || !!getState().exporting || !!getState().punch;
 const counting = () => !!getState().countdown;
 
 export function ctl(a: CtlAction, t?: number) {

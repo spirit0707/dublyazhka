@@ -1,14 +1,14 @@
 import { dur, getTake, video, type Track } from './core';
 import { applyGains, ctx, master } from './audio';
-import { audible, publishTakes, tStart } from './takes';
+import { audible, publishTakes, tEnd, tStart } from './takes';
+import { scheduleVoice } from './dub';
 import { download } from './files';
 import { wavBlob } from '../lib/wav';
 import { fmt, once, safeName } from '../lib/util';
 import { getState, setState, toast } from '../store';
 
 function span(trs: Track[]) {
-  const st = trs.map(tStart);
-  return { from: Math.min(...st), to: Math.max(...trs.map((t, i) => st[i] + t.audio!.duration)) };
+  return { from: Math.min(...trs.map(tStart)), to: Math.max(...trs.map(tEnd)) };
 }
 
 export async function exportWav(takeId: string) {
@@ -19,10 +19,9 @@ export async function exportWav(takeId: string) {
   const { from, to } = span(trs), sr = 48000;
   const oc = new OfflineAudioContext(2, Math.ceil((to - from) * sr) + sr / 10, sr);
   for (const t of trs) {
-    const s = oc.createBufferSource(), g = oc.createGain();
-    s.buffer = t.audio; g.gain.value = t.vol;
-    s.connect(g).connect(oc.destination);
-    s.start(tStart(t) - from);
+    const g = oc.createGain();
+    g.gain.value = t.vol; g.connect(oc.destination);
+    scheduleVoice(oc, t, g, 0, from, []); // с заплатками и кроссфейдами, как при просмотре
   }
   toast('Свожу голоса…');
   download(wavBlob(await oc.startRendering()), `Дубль ${tk.n} - голоса.wav`);

@@ -32,12 +32,23 @@ export function pickMime() {
 /* ---------- режиссёр: начать и закончить дубль ---------- */
 export function startTake() {
   const s = getState();
-  if (!s.isHost || E.rec) return;
-  const tk = { id: uid(), n: Math.max(0, ...E.takes.map(t => t.n)) + 1, t0: video.currentTime || 0, mode: s.mode, revealed: s.mode === 'live' };
+  if (!s.isHost || E.rec || s.punch) return;
+  // есть петля — пишем ровно её: за 2 секунды до начала (чтобы войти в сцену) и стоп сразу после конца
+  const { a, b } = s.loop;
+  const byLoop = a != null && b != null && b - a > 0.3;
+  const t0 = byLoop ? Math.max(0, a - 2) : video.currentTime || 0;
+  const tk = { id: uid(), n: Math.max(0, ...E.takes.map(t => t.n)) + 1, t0, mode: s.mode, revealed: s.mode === 'live' };
   addTake(tk);
   broadcast({ type: 'take', take: tk });
   beginRecording(getTake(tk.id));
+  const rec = current();
+  if (byLoop && rec) rec.end = b + 0.5;
 }
+// дубль по петле: режиссёр сам останавливает запись у всех в конце петли
+setInterval(() => {
+  const r = E.rec;
+  if (r?.end != null && r.played && getState().isHost && video.currentTime >= r.end) stopTake();
+}, 50);
 export function stopTake() {
   if (!getState().isHost) return;
   broadcast({ type: 'stop' });

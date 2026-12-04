@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { setState, toast, useStore } from '../store';
-import { cancelExport, frameStep, jump, loadVideoFile, retryMic, setMode, setProfile, startTake, stopTake, toggleFullscreen, toggleMute, togglePlay } from '../engine';
+import { cancelExport, frameStep, jump, loadVideoFile, markA, markB, retryMic, setMode, setProfile, startTake, stopTake, toggleFullscreen, toggleLoop, toggleMute, togglePlay } from '../engine';
+import { fmt } from '../lib/util';
 import { MB } from '../lib/util';
 import { Player } from './Player';
 import { VoicePanel } from './VoicePanel';
@@ -49,9 +50,14 @@ function Actions() {
   const isHost = useStore(s => s.isHost);
   const rec = useStore(s => !!s.recTakeId);
   const exporting = useStore(s => !!s.exporting);
+  const punch = useStore(s => !!s.punch);
+  const loop = useStore(s => s.loop);
+  const byLoop = loop.a != null && loop.b != null;
   return (
     <div className="actions">
-      {isHost && !rec && <button className="btn rec" disabled={exporting} onClick={startTake}>● Записать дубль отсюда</button>}
+      {isHost && !rec && <button className="btn rec" disabled={exporting || punch} onClick={startTake}>
+        {byLoop ? `● Записать дубль по петле ${fmt(loop.a!)}–${fmt(loop.b!)}` : '● Записать дубль отсюда'}
+      </button>}
       {isHost && rec && <button className="btn stop" onClick={stopTake}>■ Стоп</button>}
       {!isHost && <span className="muted">Запись и раскрытие запускает режиссёр</span>}
       <span className="spacer" />
@@ -98,6 +104,7 @@ function useHotkeys() {
         ArrowLeft: () => jump(e.shiftKey ? -1 : -5), ArrowRight: () => jump(e.shiftKey ? 1 : 5),
         KeyJ: () => jump(-10), KeyL: () => jump(10), Comma: () => frameStep(-1), Period: () => frameStep(1),
         KeyF: toggleFullscreen, KeyM: toggleMute,
+        BracketLeft: markA, BracketRight: markB, KeyP: toggleLoop,
       };
       const f = map[e.code];
       if (!f) return;

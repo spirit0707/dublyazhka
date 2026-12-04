@@ -2,6 +2,19 @@ import type Peer from 'peerjs';
 import type { DataConnection, MediaConnection } from 'peerjs';
 import type { Mode, Person } from '../store';
 
+/** Перезаписанный кусок голоса: звучит вместо оригинала в окне [a, b] (время видео). */
+export interface Patch {
+  id: string;
+  a: number;
+  b: number;
+  start: number;        // время видео, где начинается запись заплатки (с учётом задержки)
+  mime: string;
+  buf: ArrayBuffer;
+  audio: AudioBuffer | null;
+  at: number;           // когда записана: поздняя заплатка перекрывает раннюю
+}
+export interface PackedPatch { id: string; a: number; b: number; start: number; mime: string; data: ArrayBuffer; at?: number }
+
 /** Голос одного человека в дубле. Буфер и узлы Web Audio живут здесь, вне React. */
 export interface Track {
   name: string;
@@ -15,6 +28,7 @@ export interface Track {
   nudge: number;        // мс, общий для комнаты
   gain: GainNode;
   tk: string;           // id дубля
+  patches: Patch[];
 }
 
 export interface Take {
@@ -28,7 +42,7 @@ export interface Take {
 }
 
 /** То, что передаётся по сети и хранится в IndexedDB / файле проекта. */
-export interface PackedTrack { name: string; start: number; mime: string; data: ArrayBuffer; vol?: number; mute?: boolean; nudge?: number }
+export interface PackedTrack { name: string; start: number; mime: string; data: ArrayBuffer; vol?: number; mute?: boolean; nudge?: number; patches?: PackedPatch[] }
 export interface PackedTake { id: string; n: number; t0: number; mode: Mode; revealed: boolean; shift?: number; tracks?: Record<string, PackedTrack> }
 
 export interface Rec {
@@ -40,6 +54,7 @@ export interface Rec {
   startVid: number;
   played: boolean;
   playPerf: number;
+  end?: number;         // дубль по петле: режиссёр останавливает запись сам
 }
 
 export const E = {
