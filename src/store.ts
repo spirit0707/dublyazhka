@@ -102,6 +102,10 @@ export interface State {
 }
 
 const audioPrefs = lsGet('dz-audio', { volume: 1, origUnder: 0.2, dubVol: 1, friendsVol: 1, peerVol: {} as Record<string, number> });
+// живые голоса играют через <audio>, а он громче 100% не умеет
+const cap1 = (v: unknown) => Math.max(0, Math.min(1, Number.isFinite(+(v as number)) ? +(v as number) : 1));
+audioPrefs.friendsVol = cap1(audioPrefs.friendsVol);
+audioPrefs.peerVol = Object.fromEntries(Object.entries(audioPrefs.peerVol || {}).map(([k, v]) => [k, cap1(v)]));
 
 export const useStore = create<State>()(() => ({
   theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',

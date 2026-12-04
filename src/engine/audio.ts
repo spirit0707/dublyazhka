@@ -6,10 +6,12 @@ import { lsSet } from '../lib/util';
  * Граф звука:
  *   видео ─ origGain ─┐
  *   озвучка ─ dubBus ─┴─ master ─ колонки   (master же уходит в экспорт видео)
- *   живые голоса друзей ─ (громкость каждого) ─ liveBus ─ колонки  (в экспорт не попадают)
+ *   живые голоса друзей играют обычные <audio> (см. live.ts) — так работает подавление эха; в экспорт не попадают
  */
 export let ctx: AudioContext;
-export let master: GainNode, origGain: GainNode, dubBus: GainNode, liveBus: GainNode;
+export let master: GainNode, origGain: GainNode, dubBus: GainNode;
+/** Кто ещё обновляет громкость вместе с applyGains (живые голоса). */
+export const gainHooks: (() => void)[] = [];
 let micAnalyser: AnalyserNode | null = null;
 let micSource: MediaStreamAudioSourceNode | null = null;
 
@@ -20,7 +22,6 @@ export function initAudio() {
   master = ctx.createGain(); master.connect(ctx.destination);
   origGain = ctx.createGain(); origGain.connect(master);
   dubBus = ctx.createGain(); dubBus.connect(master);
-  liveBus = ctx.createGain(); liveBus.connect(ctx.destination);
   ctx.createMediaElementSource(video).connect(origGain);
   ctx.resume();
   applyGains();
@@ -31,7 +32,7 @@ export function applyGains() {
   const s = getState();
   origGain.gain.value = s.volume * (s.activeTake && !E.rec ? s.origUnder : 1);
   dubBus.gain.value = s.dubVol;
-  liveBus.gain.value = s.deafened ? 0 : s.friendsVol;
+  for (const f of gainHooks) f();
 }
 
 export function saveAudioPrefs() {

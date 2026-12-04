@@ -1,12 +1,13 @@
 import type { MediaConnection } from 'peerjs';
 import { E } from './core';
-import { ctx, liveBus, micLevel, rms, saveAudioPrefs, setMicMuted, applyGains, getMic, initAudio } from './audio';
+import { ctx, gainHooks, micLevel, rms, saveAudioPrefs, setMicMuted, applyGains, getMic, initAudio } from './audio';
 import { myStatus } from './net';
 import { getState, setState, toast, type Person } from '../store';
 
-/* Живой звук в режиме «Вместе»: каждый с каждым напрямую. Голоса идут через Web Audio,
-   чтобы у каждого была своя громкость и индикатор речи, как в Discord. */
-interface Remote { el: HTMLAudioElement; src: MediaStreamAudioSourceNode; gain: GainNode; an: AnalyserNode }
+/* Живой звук в режиме «Вместе»: каждый с каждым напрямую.
+   Голос друга играет обычный <audio> — так браузер учитывает его в подавлении эха и не «зажимает» звук.
+   Web Audio здесь только слушает уровень для индикатора речи и ничего не воспроизводит. */
+interface Remote { el: HTMLAudioElement; src: MediaStreamAudioSourceNode; an: AnalyserNode }
 const remotes = new Map<string, Remote>();
 
 const nameOf = (pid: string) => getState().roster.find(p => p.id === pid)?.name || pid;
@@ -37,34 +38,37 @@ export function setupCall(c: MediaConnection | undefined) {
 
 function route(pid: string, stream: MediaStream) {
   dropRemote(pid);
-  // Chrome отдаёт звук удалённого потока в Web Audio, только если поток ещё и подключён к <audio> (можно без звука)
   const el = new Audio();
-  el.muted = true; el.srcObject = stream; el.play().catch(() => {});
+  el.autoplay = true; el.srcObject = stream;
+  // индикатор речи: анализатор без выхода в колонки
   const src = ctx.createMediaStreamSource(stream);
-  const gain = ctx.createGain();
   const an = ctx.createAnalyser(); an.fftSize = 512;
-  src.connect(an); src.connect(gain); gain.connect(liveBus);
-  remotes.set(pid, { el, src, gain, an });
+  src.connect(an);
+  remotes.set(pid, { el, src, an });
   applyPeerVolumes();
+  el.play().catch(() => {});
 }
 
 export function dropRemote(pid: string) {
   const r = remotes.get(pid);
   if (!r) return;
-  try { r.src.disconnect(); r.gain.disconnect(); } catch { /* уже */ }
-  r.el.srcObject = null;
+  try { r.src.disconnect(); } catch { /* уже */ }
+  r.el.pause(); r.el.srcObject = null;
   remotes.delete(pid);
 }
 
+/** Громкость каждого друга × «Голоса друзей»; «Заглушить всех» и заглушённые друзья — без звука. Максимум 100%. */
 export function applyPeerVolumes() {
   const s = getState();
   for (const [pid, r] of remotes) {
     const name = nameOf(pid);
-    r.gain.gain.value = s.peerMuted[name] ? 0 : (s.peerVol[name] ?? 1);
+    r.el.muted = s.deafened || !!s.peerMuted[name];
+    r.el.volume = Math.max(0, Math.min(1, (s.peerVol[name] ?? 1) * s.friendsVol));
   }
 }
+gainHooks.push(applyPeerVolumes);
 
-export const remoteGains = () => [...remotes].map(([pid, r]) => [pid, +r.gain.gain.value.toFixed(2)] as const);
+export const remoteGains = () => [...remotes].map(([pid, r]) => [pid, r.el.muted ? 0 : +r.el.volume.toFixed(2)] as const);
 
 export function resetCalls() {
   for (const [id, c] of E.calls) { c.close(); dropRemote(id); }

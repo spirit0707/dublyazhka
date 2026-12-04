@@ -44,7 +44,7 @@ function PersonRow({ p }: { p: Person }) {
           <button className={`icon-btn${muted ? ' off' : ''}`} onClick={() => togglePeerMute(p.name)} aria-label={muted ? `Включить звук ${p.name}` : `Заглушить ${p.name}`} title={muted ? 'Включить у себя' : 'Заглушить у себя'}>
             <ISpeaker off={muted} size={18} />
           </button>
-          <Range min={0} max={2} step={0.05} value={vol} disabled={muted} onChange={e => setPeerVolume(p.name, +e.target.value)} aria-label={`Громкость ${p.name}`} />
+          <Range min={0} max={1} step={0.05} value={vol} disabled={muted} onChange={e => setPeerVolume(p.name, +e.target.value)} aria-label={`Громкость ${p.name}`} />
           <output>{Math.round(vol * 100)}%</output>
         </div>
       )}
@@ -84,7 +84,7 @@ function VoiceSettings() {
         </select>
       </label>
       <label>Голоса друзей <output>{Math.round(friendsVol * 100)}%</output>
-        <Range min={0} max={2} step={0.05} value={friendsVol} onChange={e => set({ friendsVol: +e.target.value })} />
+        <Range min={0} max={1} step={0.05} value={friendsVol} onChange={e => set({ friendsVol: +e.target.value })} />
       </label>
       <label>Озвучка при просмотре дублей <output>{Math.round(dubVol * 100)}%</output>
         <Range min={0} max={2} step={0.05} value={dubVol} onChange={e => set({ dubVol: +e.target.value })} />

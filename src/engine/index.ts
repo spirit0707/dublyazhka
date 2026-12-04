@@ -4,8 +4,8 @@ import { useStore } from '../store';
 import { dubSourceCount, voiceLayers } from './dub';
 import { getTake } from './core';
 import { analyzeCalib } from './calib';
-import { remoteGains } from './live';
-import { initAudio, liveBus } from './audio';
+import { remoteGains, setupCall } from './live';
+import { initAudio } from './audio';
 import { mergeTakes } from './takes';
 
 export { video, dur } from './core';
@@ -25,4 +25,4 @@ export { punchIn, cancelPunch, undoPatch } from './punch';
 
 // Для автотестов и отладки из консоли.
 const layers = (takeId: string, pid: string) => { const tr = getTake(takeId)?.tracks[pid]; return tr ? voiceLayers(tr).map(l => ({ start: +l.start.toFixed(2), dur: +l.buf.duration.toFixed(2), spans: l.spans.map(([s, e]) => [+s.toFixed(2), e > 1e8 ? 'inf' : +e.toFixed(2)]) })) : null; };
-window.__dz = { E, video, store: useStore, dubSourceCount, analyzeCalib, remoteGains, liveGain: () => liveBus?.gain.value, layers, mergeTakes, initAudio };
+window.__dz = { E, video, store: useStore, dubSourceCount, analyzeCalib, remoteGains, layers, mergeTakes, initAudio, setupCall };
